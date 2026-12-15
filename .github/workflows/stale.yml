@@ -12,6 +12,7 @@ permissions:
 
 jobs:
     stale:
+        if: github.repository == 'uazo/cromite'
         runs-on: ubuntu-latest
         steps:
           - uses: actions/stale@v6

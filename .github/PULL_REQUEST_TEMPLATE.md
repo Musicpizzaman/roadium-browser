@@ -1,15 +1,9 @@
-## Description
+## Summary
 
-*Please explain here what feature or bugfix these changes are addressing and why they should be included*
+Describe the change, the problem it solves and any related Roadium issue.
 
-## All submissions
+## Verification
 
-* [ ] there are no other open [Pull Requests](../../../pulls) for the same update/change
-* [ ] Bromite can be built with these changes
-* [ ] I have tested that the new change works as intended (AVD or physical device will do)
-
-### Format
-
-* [ ] patch subject and filename match (e.g. `Subject: Alternative cache (NIK-based)` -> `Alternative-cache-NIK-based.patch`)
-* [ ] patch description contains explanation of changes
-* [ ] no unnecessary whitespace or unrelated changes
+List the checks you ran and their results. For browser changes, identify the
+emulator or parked vehicle you tested on and mention any remaining test gaps.
+For patch changes, describe any updates to the overlay and its checksums.

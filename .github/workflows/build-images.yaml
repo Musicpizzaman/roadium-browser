@@ -32,6 +32,7 @@ name: Builds and pushes tagged image to DockerHub
 jobs:
   generate_build_deps:
     name: Generate Build Deps
+    if: github.repository == 'uazo/cromite'
     runs-on: ${{ fromJSON( format('["ubuntu-latest", "{0}"]', github.event.inputs.type) )[github.event.inputs.type != ''] }}
     steps:
       - name: Reclaiming disk space on / by removing dotnet/android/ghc

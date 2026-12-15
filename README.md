@@ -18,9 +18,8 @@ through reviewed and tested builds.
 
 Roadium maintains its own Automotive features, settings, branding and releases
 on top of that foundation. This repository keeps the upstream patch series
-intact and adds a separate Roadium overlay. Development continues on `develop`.
-Upstream updates are integrated deliberately; installing Roadium does not
-mean a new Cromite release is automatically installed in its place.
+intact and adds a separate Roadium overlay. Roadium updates follow our own
+review and release process.
 
 ## Roadium features
 
@@ -63,8 +62,10 @@ Use the [Roadium issue tracker](https://github.com/Musicpizzaman/roadium-browser
 for Roadium bugs and feature requests. For vehicle issues, include the model,
 year, Android version, Roadium version and steps to reproduce while parked.
 
-Roadium-specific changes and releases are maintained here. Cromite remains
-our upstream reference for browser-engine, security and privacy work.
+`master` is Roadium's default branch. Ongoing work happens on `develop`.
+We review and test changes there before promoting them to `master`.
+We track [Cromite](https://github.com/uazo/cromite) as `upstream` for
+browser engine, security and privacy updates.
 
 ## Credits and licensing
 

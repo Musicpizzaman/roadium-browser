@@ -16,7 +16,7 @@ The browser follows the system appearance by default; Settings → Theme can sel
 
 ## Source and build
 
-The full Chromium tree lives in the pinned Cromite compiler image. This fork stores the Roadium patch, checksum and build tools. See [build instructions](build/roadium/README.md). The overlay loader verifies the upstream release, source tree and patch bytes before applying changes, and refuses unrelated tracked or staged source edits.
+The full Chromium tree lives in the pinned Cromite compiler image. This repository stores Roadium's patches, checksums and build tools. See [build instructions](build/roadium/README.md). The overlay loader verifies the upstream release, source tree and patch bytes before applying changes, and refuses unrelated tracked or staged source edits.
 
 The source is based on Cromite 153.0.8010.37, release commit `11507ac1061b5ea227806f5e84db5a57df6ccf6a`. It is an explicit development baseline; check upstream security updates before distributing a release.
 
