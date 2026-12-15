@@ -1,0 +1,19 @@
+{
+  "status": "passed",
+  "device": "Android Automotive API 33, disposable read-only x64 emulator",
+  "previous_version_code": 801003728,
+  "installed_version_code": 801003738,
+  "apk_sha256": "24d1796491fba328e177493e9ddaa85ba72bc305f7527ebc64cbe3e0145edf7e",
+  "first_install_time_preserved": true,
+  "package_uid_preserved": true,
+  "global_opt_out_preserved": true,
+  "advanced_opt_out_preserved": true,
+  "saved_host_preserved": true,
+  "custom_rule_preserved": true,
+  "selected_list_count_preserved": 4,
+  "protection_level_preserved": "Balanced",
+  "launch_status": "ok",
+  "screenshot": "installed-update-settings.png",
+  "physical_car": false,
+  "limits": "Emulator UI and package upgrade only. Physical vehicle behavior and live ad coverage require separate observations."
+}

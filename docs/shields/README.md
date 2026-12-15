@@ -1,9 +1,10 @@
 # Roadium Shields taskers
 
-Latest release preparation: [Shields internal-test candidate 801003722](evidence/release-801003722/README.md)
-and [user-operated signing/Play Console steps](PLAY_CONSOLE_UPDATE_801003722.md).
-This candidate excludes the unfinished Card 10 fullscreen/720p changes and is
-not a claim of production release acceptance.
+The [playback and Shields internal test 801003732](evidence/release-801003732/README.md)
+includes fixes for YouTube playback, media restrictions and filtering updates.
+Follow the [signing and Play Console steps](PLAY_CONSOLE_UPDATE_801003732.md)
+for the existing Automotive test track. Card 10 fullscreen and 720p changes
+remain outside this release. Vehicle testing and production approval are pending.
 
 Planning date: October 13, 2026; Card 05 verification completed October 17.
 Cards 01â€“05 are implemented and verified on the x64 Automotive emulator.

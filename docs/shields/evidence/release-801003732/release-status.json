@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "status": "blocked",
+  "authorization": "No release authorization, signing or upload is performed",
+  "scope": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "excluded_cards": [
+    10
+  ],
+  "binding": {
+    "source_patch_sha256": "ca01be9fff658ab3794926140dbafec5c9990475c771ab5e2139e07a05f30ffd",
+    "source_overlay_tree": "e771982f3b367607a3da2e94afe1e2f76d5d40d0",
+    "baseline_sha256": "86f02d5c20da924371fbad2693454cbb16239ed3d4622a95ed0aac2ccd18fa0c",
+    "artifacts": {
+      "x64": {
+        "ChromePublic.apk": "24d1796491fba328e177493e9ddaa85ba72bc305f7527ebc64cbe3e0145edf7e",
+        "ChromePublic.aab": "92b1326cd94524b07a4417e0ccf9c6440a4b4793dad431bb14c542abedb64f9b"
+      },
+      "arm64": {
+        "ChromePublic.apk": "72d06ec5a9f5813b551e173cc622b63f4adfb87c0a927a2107f15e7339314ae3",
+        "ChromePublic.aab": "c8be7d97ede96b7196ee47511593485bbe587e055f9ff942f003578bde9fc6dc"
+      }
+    }
+  },
+  "blockers": [
+    "x64: diagnostic APK certificate; production signing remains separate",
+    "x64: AAB upload signature not verified",
+    "arm64: diagnostic APK certificate; production signing remains separate",
+    "arm64: AAB upload signature not verified",
+    "manual acceptance must bind these exact source and package hashes",
+    "installed_fresh_upgrade_offline_recovery",
+    "site_controls_and_private_scope",
+    "parked_and_restricted_media",
+    "physical_android12_blazer_ev",
+    "extended_update_storage_soak",
+    "card06_live_playback_limits",
+    "production_signing_and_play_readiness",
+    "fork_ci_and_native_runner_provisioned"
+  ]
+}

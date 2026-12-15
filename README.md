@@ -53,7 +53,7 @@ process. Cromite downloads are upstream builds, not Roadium updates.
 - [Build and artifact verification](build/roadium/README.md)
 - [Shields taskers and implementation status](docs/shields/README.md)
 - [Regression and release checks](docs/shields/REGRESSION_RUNBOOK.md)
-- [Current internal-test signing and Play Console steps](docs/shields/PLAY_CONSOLE_UPDATE_801003722.md)
+- [Current internal-test signing and Play Console steps](docs/shields/PLAY_CONSOLE_UPDATE_801003732.md)
 - [Roadium Bundle Signer](tools/roadium/signer/README.md)
 - [Branding assets and attribution](assets/branding/README.md)
 

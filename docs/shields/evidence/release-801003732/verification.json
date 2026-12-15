@@ -1,0 +1,78 @@
+{
+  "format": 1,
+  "status": "unsigned internal-test candidate prepared",
+  "source_ci_run": 49454928958,
+  "source_commit": "fc7814e36e100974dfd9cea6b42d6f79af1e2f6a",
+  "candidate_version_code": 801003732,
+  "x64_version_code": 801003738,
+  "chromium_version": "153.0.8010.37",
+  "package": "io.github.musicpizzaman.roadium",
+  "source_overlay_sha256": "ca01be9fff658ab3794926140dbafec5c9990475c771ab5e2139e07a05f30ffd",
+  "source_overlay_tree": "e771982f3b367607a3da2e94afe1e2f76d5d40d0",
+  "baseline_sha256": "86f02d5c20da924371fbad2693454cbb16239ed3d4622a95ed0aac2ccd18fa0c",
+  "overlay_count": 11,
+  "version_offset": 30,
+  "focused_executions": {
+    "native": 235,
+    "shields": 56,
+    "media": 30
+  },
+  "theme_executions": 64,
+  "tooling_tests": {
+    "loader": 17,
+    "resources": 10,
+    "gates": 10
+  },
+  "total_tests": 422,
+  "additional_checks": [
+    "YouTube mobile and desktop snippet behavior",
+    "x64 upgrade smoke test"
+  ],
+  "arm64_elf16k_libraries": 7,
+  "apk_zipalign16k": "passed",
+  "bundle_alignment": "PAGE_ALIGNMENT_16K",
+  "debuggable": false,
+  "test_only": false,
+  "unsigned_arm64_bundle": {
+    "file": "Roadium-Browser-801003732-arm64-unsigned.aab",
+    "sha256": "c8be7d97ede96b7196ee47511593485bbe587e055f9ff942f003578bde9fc6dc",
+    "bytes": 142679973
+  },
+  "installed_upgrade": {
+    "status": "passed",
+    "device": "Android Automotive API 33, disposable read-only x64 emulator",
+    "previous_version_code": 801003728,
+    "installed_version_code": 801003738,
+    "apk_sha256": "24d1796491fba328e177493e9ddaa85ba72bc305f7527ebc64cbe3e0145edf7e",
+    "first_install_time_preserved": true,
+    "package_uid_preserved": true,
+    "global_opt_out_preserved": true,
+    "advanced_opt_out_preserved": true,
+    "saved_host_preserved": true,
+    "custom_rule_preserved": true,
+    "selected_list_count_preserved": 4,
+    "protection_level_preserved": "Balanced",
+    "launch_status": "ok",
+    "screenshot": "installed-update-settings.png",
+    "physical_car": false,
+    "limits": "Emulator UI and package upgrade only. Physical vehicle behavior and live ad coverage require separate observations."
+  },
+  "production_release": "blocked",
+  "signing": "pending user signing with existing upload key",
+  "play_upload": "pending",
+  "rollout": "pending",
+  "scope": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "excluded_cards": [
+    10
+  ]
+}

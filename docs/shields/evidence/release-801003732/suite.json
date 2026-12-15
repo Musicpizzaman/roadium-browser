@@ -1,0 +1,110 @@
+{
+  "format": 1,
+  "status": "passed",
+  "mode": "full",
+  "started_utc": "2026-12-15T03:07:16.817308+00:00",
+  "tools": {
+    "regression_checks.py": "c21a7706a46a8e8eed45717a40713f5d3bfc79f6e1b63d24c6af49f0cd48e8be",
+    "run-regressions.py": "8ddf22549e9f9246e34c6115a6d332a7a0ac0ad54f4f5983584295d5d927e43e",
+    "release-gates.py": "2a5255af4bd828d128fb5b04e108bbad9b2adeea1c438fd0e60e3a8c9dbfa8ba",
+    "regression-plan.json": "9df024fe903c69dd7e269a670db495060ba2899ab8526d09ff43f012a521b57f",
+    "test-regression-gates.py": "38c5d74beedbcbe2f3b2bba4773e50127d2df09b920b3dee4206d1354b7384df",
+    "test-apply-overlay.py": "06f58a9087534981af8726e74d98578fefd26da5b161fa0ac1f7f61277b0434d",
+    "test-filter-artifacts.py": "83a2834042249ad4de0a8ae7e38702bdbb646cf726a7cdebf65eaa32d2512714",
+    "overlay_series.py": "8790d0711b396e6676a376ce6a7d3c5497714125d509d609540c4abc69db0b39",
+    "filter_artifacts.py": "0e557ffbbe059fc70ce3b3fc30b4bcffce0b4679ee0c811038e4a27ac8092792",
+    "preset_inventory.py": "193a0e573ba5f7df23245bd8396e968e980f568dc9bb63b1f21282962c62481f",
+    "youtube_inventory.py": "72262bcc6d74942056886c6fb67939b4a15c65ca6b226b965b4009db1b42ce2c",
+    "verify-artifacts.py": "3cacc50ad51246722b3e0e530fd19243cd34e6bb970479de343f911ed723525a",
+    "version_code.py": "60436194ec4f25463a63c5a1416cda5d853db1db6aa2ed8b915f6c428727ba18",
+    "apply-overlay.py": "b1547326a517f64bef65b816f14b4a2c1078e77e06341b057a4139ec160da850",
+    "make-fixtures.py": "7f8fd677130c7b892cf54897fae48ab0ac52babfa351e7cbefe8133d7e542646",
+    "theme-fixture.mjs": "68621d12a8923a3e77c95e3a66b234d18147725557914c68938eea65bc20d324",
+    "test-youtube-playback.mjs": "09fe053b3fb9dc803390c9cfcbbdf5db76238f7dbe50b769208aed5e46ca4994"
+  },
+  "integrity": {
+    "baseline": {
+      "chromium_version": "153.0.8010.37",
+      "cromite_commit": "11507ac1061b5ea227806f5e84db5a57df6ccf6a",
+      "baseline_source_tree": "56400c5406d8f83533c151e122b19f3f745c0892",
+      "patches": [
+        {
+          "path": "build/roadium/patches/0001-roadium-aaos-foundation.patch",
+          "sha256": "3f0fedee04363332ccfe8fb2bbd2ba1f4ed8127e187f04c5bd2104a33debd0df"
+        },
+        {
+          "path": "build/roadium/patches/0002-roadium-shields-diagnostics.patch",
+          "sha256": "9a4a39651200f465f52ffa1e3d0ccade4a035a07fc0a97cd0f0b5745535eff58"
+        },
+        {
+          "path": "build/roadium/patches/0003-roadium-bundled-filters.patch",
+          "sha256": "eb4f85d293ea50d4e69cb25f633f86d1539a8caae71752d44ebbdc3662513df4"
+        },
+        {
+          "path": "build/roadium/patches/0004-roadium-advanced-filtering.patch",
+          "sha256": "fa0e7a57e72696158efca236c66666b52dda20449a6a4ab77c7344d2d46f2b69"
+        },
+        {
+          "path": "build/roadium/patches/0005-roadium-approved-filter-fallback.patch",
+          "sha256": "ebdbd3da426e96ab7ab49aaf4e04c1c3512c4edd23e1c0d35455304052f96552"
+        },
+        {
+          "path": "build/roadium/patches/0006-roadium-last-known-good-recovery.patch",
+          "sha256": "8a878985e390b893f7987f800e9824838ae570389ef420c7cbf5046ce5738004"
+        },
+        {
+          "path": "build/roadium/patches/0007-roadium-youtube-compatibility.patch",
+          "sha256": "9c01a74974f2bde3024a0430c57cff8e2e9e49ef269a1a3c131a271fae619e72"
+        },
+        {
+          "path": "build/roadium/patches/0008-roadium-protection-presets.patch",
+          "sha256": "1802559fa9a5123f2568963d52909679f2fd4d08621981bd0861ab75b6ca8b53"
+        },
+        {
+          "path": "build/roadium/patches/0009-roadium-site-controls.patch",
+          "sha256": "c22996e7566fc8e188d5b3f79aead1bae57b238c8d4120a66e296d1d13e8ece2"
+        },
+        {
+          "path": "build/roadium/patches/0010-roadium-media-and-shields-fixes.patch",
+          "sha256": "a85d40bd2127679395b300067b53576d4d3aeb15c72e7f3730c56ce3b2644b6e"
+        },
+        {
+          "path": "build/roadium/patches/0011-roadium-youtube-playback.patch",
+          "sha256": "1bfe512f8ef912aebfa20064e2200a3786cdc1d9bb23916703523fdce370aaf1"
+        }
+      ],
+      "roadium_version_code_offset": 30
+    },
+    "baseline_sha256": "86f02d5c20da924371fbad2693454cbb16239ed3d4622a95ed0aac2ccd18fa0c",
+    "snapshot_families": 3,
+    "fixtures": 2,
+    "category_include_sha256": "c3ccfd89f8531023a54d0be30fd836e5ab55895442ea6870e52c26c0d5a62031",
+    "youtube_include_sha256": "f69df488ca609b2dba49e2f81017e47e0c652ce16d21caf9b9dcde35e578e253"
+  },
+  "source_patch_sha256": "ca01be9fff658ab3794926140dbafec5c9990475c771ab5e2139e07a05f30ffd",
+  "source_overlay_tree": "e771982f3b367607a3da2e94afe1e2f76d5d40d0",
+  "version_codes": {
+    "x64": 801003738,
+    "arm64": 801003732
+  },
+  "device": {
+    "serial": "emulator-5554",
+    "foreground_user": "0",
+    "adb_server": "tcp:host.docker.internal:5037"
+  },
+  "results": {
+    "native": {
+      "executions": 235,
+      "sha256": "b69aa85af83f73f47b5a71d65b4e2fa074c33837b6168cf3d38fd9a5ed1fec2a"
+    },
+    "shields": {
+      "executions": 56,
+      "sha256": "05b3ab9c73bd494d09a9d01e8fb147dab4cd6357c26a2f8ec8b1c1a29a393768"
+    },
+    "media": {
+      "executions": 30,
+      "sha256": "e8cb1edd4b67fb44271b9935dc4cb49a62e95c427ab66816297583f666cbdc34"
+    }
+  },
+  "completed_utc": "2026-12-15T03:10:31.274346+00:00"
+}
