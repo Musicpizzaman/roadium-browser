@@ -207,6 +207,22 @@ class OverlayTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 plan.verify_applied()
 
+    def test_rename_rollback_restores_both_endpoints(self):
+        renamed = self.source / 'renamed.txt'
+        self.git(self.source, 'mv', self.other.name, renamed.name)
+        patch = self.git(self.source, 'diff', '--cached', '--binary', '--find-renames')
+        self.git(self.source, 'mv', renamed.name, self.other.name)
+        self.patch.write_bytes(patch)
+        self.meta['patches'][0]['sha256'] = hashlib.sha256(patch).hexdigest()
+        self.save_meta()
+        with mock.patch.object(overlay_series.VerifiedSeries, 'verify_applied',
+                               side_effect=ValueError('injected verification failure')):
+            with self.assertRaisesRegex(ValueError, 'injected verification failure'):
+                self.apply()
+        self.assertEqual('preserve\n', self.other.read_text())
+        self.assertFalse(renamed.exists())
+        self.assertEqual(b'', overlay.source_diff(self.source))
+
     def test_write_failure_restores_only_transaction_paths_and_index(self):
         self.make_series(keep_prefix=True)
         before = overlay.source_diff(self.source)

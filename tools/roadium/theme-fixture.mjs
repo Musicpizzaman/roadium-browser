@@ -11,8 +11,10 @@ if (!['status', 'reload', 'capture'].includes(command)
   process.exit(2);
 }
 const endpoint = 'http://127.0.0.1:9222';
-const allowed = new Set(['http://127.0.0.1:8765/theme-native.html',
-                         'http://127.0.0.1:8765/theme-light.html']);
+const allowed = new Map([
+  ['http://127.0.0.1:8765/theme-native.html', 'Roadium — native website theme test'],
+  ['http://127.0.0.1:8765/theme-light.html', 'Roadium — light-only website test'],
+]);
 const deadline = Date.now() + 15000;
 const pending = new Map();
 let socket, nextId = 1, opening, loaded;
@@ -80,14 +82,16 @@ try {
   await ready;
   async function status() {
     const result = await request('Runtime.evaluate', {
-      expression: `({url:location.href, dark:matchMedia('(prefers-color-scheme: dark)').matches,
+      expression: `({url:location.href, title:document.title,
+        dark:matchMedia('(prefers-color-scheme: dark)').matches,
         light:matchMedia('(prefers-color-scheme: light)').matches,
         authoredBackground:getComputedStyle(document.body).backgroundColor,
         visibility:document.visibilityState})`,
       returnByValue: true,
     });
     const value = result?.result?.value;
-    if (result?.exceptionDetails || !value || value.url !== target.url) {
+    if (result?.exceptionDetails || !value || value.url !== target.url
+        || value.title !== allowed.get(target.url)) {
       throw new Error('Theme fixture changed or evaluation failed');
     }
     return value;

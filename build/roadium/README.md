@@ -54,7 +54,7 @@ Run the verifier inside the prepared container after a successful build:
 python3 "$WORKSPACE/roadium/tools/roadium/verify-artifacts.py" --arch arm64
 ```
 
-Use `--arch x64` for the emulator build. `--workspace` can override `WORKSPACE`. The verifier checks the pinned source tree and overlay, all bundle module manifests, APK metadata, native libraries in both archives, ZIP integrity, the APK signature and bundletool validation. It derives architecture-specific version codes from Chromium's generator plus the validated `roadium_version_code_offset` in baseline.json (ARM64 801003712; x64 801003718 with the current Roadium offset of 10).
+Use `--arch x64` for the emulator build. `--workspace` can override `WORKSPACE`. The verifier checks the pinned source tree and overlay, all bundle module manifests, APK metadata, native libraries in both archives, ZIP integrity, the APK signature and bundletool validation. It derives architecture-specific version codes from Chromium's generator plus the validated `roadium_version_code_offset` in baseline.json. The current offset of 30 gives ARM64 801003732 and x64 801003738. Run verification with Python assertions enabled.
 
 The resulting `$WORKSPACE/roadium-ARCH-build-manifest.json` (outside `out/ARCH`) records artifact hashes, ABI and the verified APK certificate SHA256. `source_patch_sha256` identifies the cumulative source diff; `source_patches` records each ordered patch and its hash, and `source_overlay_tree` identifies the resulting source tree. AAB signing entries are recorded separately; their presence does not prove a valid signature. The current development AAB is unsigned and needs upload-key signing before Play distribution. Playback unit tests and runtime restrictions are separate checks; see the [design verification record](verification-design-2026-10-02.json).
 
@@ -341,9 +341,33 @@ gates. Card 09 and Card 10 geometry/preferred 720p implementation remain open.
 Run fork-only checks with `python tools/roadium/run-regressions.py --output <new-directory>`.
 Full mode requires the exact prepared pinned source and an owned disposable
 x64 Automotive emulator; it recompiles the three focused targets and requires
-all 311 test executions. See the [runbook](../../docs/shields/REGRESSION_RUNBOOK.md)
+all 321 test executions and the YouTube script checks. See the [runbook](../../docs/shields/REGRESSION_RUNBOOK.md)
 and [results](../../docs/shields/evidence/card09/README.md). The separate
 `release-gates.py` checker verifies current source/tool/result/package bindings
 and explicitly blocks missing runtime/physical/signing/CI evidence. Fork PR CI
 runs only offline checks with read-only permissions and no release credentials.
 No browser overlay, signing material or package bytes change for Card 09.
+
+### Media and Shields follow-up
+
+Overlay `0010-roadium-media-and-shields-fixes.patch` extends the nine original
+overlays. It checks the activity that owns each page, preserves single-label
+site exceptions, retries missing selected lists on the regular schedule,
+keeps a redirected custom list under its selected URL, and serializes storage
+work across profile restarts. It does not implement Card 10 video features.
+Rebuild and reverify both architectures before using any release evidence.
+
+### YouTube playback
+
+Overlay `0011-roadium-youtube-playback.patch` extends the maintained Anti-CV
+desktop player rule to cover later JSON responses, as on mobile. When a
+supported YouTube skip rule matches, the browser watches each player's ad
+classes and media events. It seeks at most once per uninterrupted ad marker
+and leaves the playback rate, mute and pause state alone. A second ad under
+the same marker can therefore play. The script also handles literal `[-]`
+entry removal for the frozen reel rule.
+
+The full suite tests the script against native rule output. Package checks
+compare the embedded script to the patched source. Live pre-roll, mid-roll
+and Shorts playback still require observed ad opportunities on a parked
+device. Existing site exceptions and advanced-filter choices remain in force.

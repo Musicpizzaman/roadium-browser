@@ -5,3 +5,12 @@
 !tools/
 !tools/roadium/
 !tools/roadium/**
+!tools/filters/
+!tools/filters/experimental-cromite-filters.txt
+!docs/
+!docs/shields/
+!docs/shields/evidence/
+!docs/shields/evidence/card08/
+!docs/shields/evidence/card08/fixture-manifest.json
+!docs/shields/evidence/card08/arm64-build-manifest.json
+!docs/shields/evidence/card08/x64-build-manifest.json

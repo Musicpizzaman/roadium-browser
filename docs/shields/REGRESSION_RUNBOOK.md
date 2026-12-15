@@ -14,11 +14,11 @@ python tools/roadium/run-regressions.py --output <new-result-directory>
 ```
 
 The output directory must not exist. The runner records failure instead of
-reusing prior results. It verifies nine ordered patch hashes; six frozen input
-files across three manifest families; immutable source/canonical identities;
-compressed/plain lengths and hashes; license/attribution and notice presence;
-the Card 08 fixture pair; and byte-exact generated converter inputs in overlays.
-It runs 16 loader tests and eight gate tests with multiple negative cases.
+reusing prior results. It verifies eleven ordered patch hashes, six frozen input
+files across three manifest families, immutable source and canonical identities,
+compressed and plain lengths and hashes, license and attribution notices,
+the Card 08 fixture pair, and byte-exact generated converter inputs in overlays.
+It runs 17 loader tests and ten gate tests with multiple negative cases.
 These checks establish consistency with reviewed records, not license approval
 or authenticity against a malicious edit of both input and manifest.
 
@@ -33,7 +33,7 @@ maintainer; this local task does not claim a hosted workflow run occurred.
 
 Use the existing prepared Linux build environment described in
 [build instructions](../../build/roadium/README.md). Source must have the exact
-pinned baseline and complete nine-overlay state. The fork inside that environment
+pinned baseline and all eleven overlays. The fork inside that environment
 must contain all tools, filter/snapshot inputs, fixtures and current evidence
 records, not just the files needed for compilation. Missing inputs are failures.
 Do not install new dependencies or fetch moving source during verification.
@@ -57,14 +57,14 @@ native Linux runner uses its own correct ADB endpoint. Do not expose ADB on a
 public interface. The pinned SDK bridge executable is selected explicitly.
 
 Full mode verifies the baseline tree and exact cumulative applied source before
-execution, checks generated fixture bytes, runs eight packaged-resource tests,
+execution, checks generated fixture bytes, runs ten packaged-resource tests,
 rebuilds three focused targets with pinned `siso.py`, then requires exactly:
 
 | Target | Required executions |
 | --- | ---: |
-| `roadium_shields_unit_tests` | 231 |
-| `roadium_shields_junit_tests` | 54 (27 methods on SDK 29 and 36) |
-| `roadium_media_junit_tests` | 26 (13 methods on SDK 29 and 36) |
+| `roadium_shields_unit_tests` | 235 |
+| `roadium_shields_junit_tests` | 56 (28 methods on SDK 29 and 36) |
+| `roadium_media_junit_tests` | 30 (15 methods on SDK 29 and 36) |
 
 Every test name is reviewed in `tools/roadium/regression-plan.json`. Missing,
 additional, disabled, skipped, retried, timed-out or failed tests fail the gate.
@@ -74,7 +74,13 @@ Source is rechecked after execution. Every subprocess needs exit zero; full
 logs and raw results remain in the unique result directory. Commands have
 30-minute bounds, with three hours for focused compilation. A timeout is failure.
 
-This suite tests native behavior and Java models. It does not automate every
+Full mode also runs `test-youtube-playback.mjs` with Chromium's pinned Linux Node
+binary. It exercises the snippet library with the native audit's mobile and
+desktop calls in a simulated DOM. See `youtube-playback.log` for the result.
+The fixture covers late metadata, class changes, separate ad breaks, lingering
+markers, unrelated videos, paused and live playback, player JSON and reel entries.
+
+The suite does not automate every
 installed UI/lifecycle check, website theme test, real restriction state or live
 YouTube ad opportunity. Existing per-card installed evidence is retained as
 historical evidence; review and rerun relevant scenarios on release candidates.
@@ -104,7 +110,10 @@ python tools/roadium/release-gates.py --evidence <review-directory> --output <ga
 
 Exit 1 means blocked, including missing infrastructure/results. The checker
 rechecks current inputs/tool hashes, complete results, source/manifest agreement
-and actual APK/AAB hashes. It emits an exact `binding` covering source and all
+and actual APK/AAB hashes. Each architecture must match the version code
+derived from Chromium during the full suite. APK evidence must include v2
+verification and a valid certificate SHA-256 digest. The diagnostic certificate
+blocks release regardless of hex case. The checker emits a `binding` covering source and all
 four packages. `approvals.json` must contain that binding, `scope` and
 `excluded_cards` matching the plan, and a `gates` object with every named manual
 gate. Each entry requires `status: passed`, `reviewer`, `date`, an evidence path

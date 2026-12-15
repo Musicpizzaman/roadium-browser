@@ -106,7 +106,8 @@ class VerifiedSeries:
         delta = self.remaining_diff(prefix)
         # One combined application, after every later patch has passed preflight.
         git(self.source, "apply", "--index", "--check", "--binary", "-", input=delta)
-        touched = git(self.source, "diff", "--cached", "--name-only", "-z",
+        # Back up both endpoints of a rename so rollback also restores the source.
+        touched = git(self.source, "diff", "--cached", "--no-renames", "--name-only", "-z",
                       self.trees[prefix], env=self.env).split(b"\0")
         backup = []
         for name in filter(None, touched):

@@ -38,7 +38,15 @@
     {
       "path": "build/roadium/patches/0009-roadium-site-controls.patch",
       "sha256": "c22996e7566fc8e188d5b3f79aead1bae57b238c8d4120a66e296d1d13e8ece2"
+    },
+    {
+      "path": "build/roadium/patches/0010-roadium-media-and-shields-fixes.patch",
+      "sha256": "a85d40bd2127679395b300067b53576d4d3aeb15c72e7f3730c56ce3b2644b6e"
+    },
+    {
+      "path": "build/roadium/patches/0011-roadium-youtube-playback.patch",
+      "sha256": "1bfe512f8ef912aebfa20064e2200a3786cdc1d9bb23916703523fdce370aaf1"
     }
   ],
-  "roadium_version_code_offset": 20
+  "roadium_version_code_offset": 30
 }

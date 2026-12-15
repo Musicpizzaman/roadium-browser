@@ -6,4 +6,8 @@ USER lg
 WORKDIR /home/lg/working_dir
 COPY --chown=lg:lg build/roadium /home/lg/working_dir/roadium/build/roadium
 COPY --chown=lg:lg tools/roadium /home/lg/working_dir/roadium/tools/roadium
+COPY --chown=lg:lg tools/filters/experimental-cromite-filters.txt roadium/tools/filters/
+COPY --chown=lg:lg docs/shields/evidence/card08/fixture-manifest.json \
+    docs/shields/evidence/card08/arm64-build-manifest.json \
+    docs/shields/evidence/card08/x64-build-manifest.json roadium/docs/shields/evidence/card08/
 RUN python3 "$WORKSPACE/roadium/tools/roadium/apply-overlay.py" "$WORKSPACE/chromium/src" "$WORKSPACE/cromite"

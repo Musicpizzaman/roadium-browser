@@ -15,7 +15,9 @@ def tool_identity():
     names = ('regression_checks.py', 'run-regressions.py', 'release-gates.py',
              'regression-plan.json', 'test-regression-gates.py', 'test-apply-overlay.py',
              'test-filter-artifacts.py', 'overlay_series.py', 'filter_artifacts.py',
-             'preset_inventory.py', 'youtube_inventory.py', 'verify-artifacts.py')
+             'preset_inventory.py', 'youtube_inventory.py', 'verify-artifacts.py',
+             'version_code.py', 'apply-overlay.py', 'make-fixtures.py', 'theme-fixture.mjs',
+             'test-youtube-playback.mjs')
     return {name: digest((FORK / 'tools/roadium' / name).read_bytes()) for name in names}
 
 
@@ -55,6 +57,9 @@ def main():
                               ('shields_youtube_rules.inc', 'youtube_include_sha256')):
                 if digest((source / 'components/adblock/test' / name).read_bytes()) != report['integrity'][key]:
                     raise ValueError('Compiled fixture source mismatch: ' + name)
+            from version_code import expected_version_code
+            report['version_codes'] = {arch: expected_version_code(source, baseline, arch)
+                                       for arch in ('x64', 'arm64')}
             env['CHROMIUM_SOURCE'] = str(source)
             run('resources', [sys.executable, str(FORK / 'tools/roadium/test-filter-artifacts.py')])
             depot = source.parents[1] / 'depot_tools'
@@ -85,6 +90,9 @@ def main():
             from youtube_inventory import attach_native_results, collect
             audit = attach_native_results(collect(), read_json(out / 'native.json'))
             (out / 'youtube-audit.json').write_text(json.dumps(audit, indent=2) + '\n', encoding='utf-8')
+            run('youtube-playback', [str(source / 'third_party/node/linux/node-linux-x64/bin/node'),
+                                     str(FORK / 'tools/roadium/test-youtube-playback.mjs'),
+                                     str(source), str(out / 'youtube-audit.json')])
             # Confirm test execution did not alter the verified browser source.
             with VerifiedSeries(source, FORK, baseline) as series:
                 series.verify_applied()

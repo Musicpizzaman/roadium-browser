@@ -11,7 +11,8 @@ import zipfile
 RESOURCE_NAMES = ('IDR_ADBLOCK_FLATBUFFER_EASYLIST',
                   'IDR_ADBLOCK_FLATBUFFER_ANTICV',
                   'IDR_ADBLOCK_BUNDLED_MANIFEST',
-                  'IDR_ADBLOCK_FILTER_NOTICES')
+                  'IDR_ADBLOCK_FILTER_NOTICES',
+                  'IDR_ADBLOCK_SNIPPETS_JS')
 
 
 def read_pak(data):
@@ -52,8 +53,10 @@ def verify_filter_package(package, source, output):
     manifest = json.loads(manifest_bytes)
     paths = source / 'components/adblock/core/resources/roadium'
     notices = (paths / 'NOTICES.txt').read_bytes()
+    # Compare with the reviewed source so a stale generated script fails too.
+    snippets = paths.parent / 'snippets/dist/isolated-first-all.source.jst'
     expected = dict(zip(RESOURCE_NAMES, [(generated/'easylist.fb').read_bytes(),
-        (generated/'anticv.fb').read_bytes(), manifest_bytes, notices]))
+        (generated/'anticv.fb').read_bytes(), manifest_bytes, notices, snippets.read_bytes()]))
     defines = {}
     for name, expression in re.findall(
             r'^#define\s+(IDR_ADBLOCK_[A-Z0-9_]+)[ \t]+([^\r\n]+)',
@@ -91,7 +94,14 @@ def verify_filter_package(package, source, output):
                 found[name].append(info.filename)
     missing = [name for name, packages in found.items() if not packages]
     if missing: raise ValueError('Missing packaged filter resources: ' + ', '.join(missing))
-    for item, name in zip(manifest['inputs'], RESOURCE_NAMES[:2]):
+    by_filename = {'easylist.txt.gz': RESOURCE_NAMES[0],
+                   'abp-filters-anti-cv.txt.gz': RESOURCE_NAMES[1]}
+    inputs = manifest.get('inputs')
+    if (not isinstance(inputs, list) or len(inputs) != len(by_filename)
+            or {row.get('file') for row in inputs} != set(by_filename)):
+        raise ValueError('Expected exactly one EasyList and one AntiCV manifest input')
+    for item in inputs:
+        name = by_filename[item['file']]
         if (len(expected[name]) != item['flatbuffer_bytes'] or
                 hashlib.sha256(expected[name]).hexdigest() != item['flatbuffer_sha256']):
             raise ValueError(f'Generated filter manifest checksum mismatch: {name}')

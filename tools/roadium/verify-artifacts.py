@@ -15,6 +15,9 @@ import zipfile
 from overlay_series import VerifiedSeries
 from filter_artifacts import verify_filter_package
 
+if not __debug__:
+    sys.exit('Artifact verification requires assertions. Disable Python optimization (-O).')
+
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--arch', choices=('arm64', 'x64'), required=True)
 parser.add_argument('--workspace', type=Path, default=os.environ.get('WORKSPACE'))
@@ -55,7 +58,13 @@ validation = subprocess.run([str(java), '-jar', str(bundletool), 'validate',
 (workspace / f'roadium-{arch}-bundle-validation.txt').write_text(validation.stdout)
 modules = {}
 browser_entry = False
-for name in ('base', 'on_demand', 'stack_unwinder', 'xr', 'chrome'):
+expected_modules = ('base', 'on_demand', 'stack_unwinder', 'xr', 'chrome')
+with zipfile.ZipFile(bundle) as archive:
+    manifests = sorted(path for path in archive.namelist()
+                       if path.endswith('/manifest/AndroidManifest.xml'))
+if manifests != sorted(name + '/manifest/AndroidManifest.xml' for name in expected_modules):
+    raise ValueError(f'Unexpected, missing or duplicate bundle modules: {manifests}')
+for name in expected_modules:
     xml = subprocess.check_output([str(java), '-jar', str(bundletool), 'dump',
           'manifest', '--bundle=' + str(bundle), '--module=' + name],
           stderr=subprocess.DEVNULL)

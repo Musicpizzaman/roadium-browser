@@ -1,0 +1,511 @@
+diff --git a/components/adblock/android/java/src/org/chromium/components/adblock/FilteringConfiguration.java b/components/adblock/android/java/src/org/chromium/components/adblock/FilteringConfiguration.java
+index 6cd513e38a8c1e5443e85c11fc82c2256e856cd1..003fb6186263c35e6f00d8561eb3399577678218 100644
+--- a/components/adblock/android/java/src/org/chromium/components/adblock/FilteringConfiguration.java
++++ b/components/adblock/android/java/src/org/chromium/components/adblock/FilteringConfiguration.java
+@@ -206,9 +206,8 @@ public final class FilteringConfiguration {
+     @UiThread
+     public void removeAllowedDomain(final String domain) throws IllegalStateException {
+         ValidateConfiguration();
+-        String sanitizedDomain = sanitizeSite(domain);
+-        if (sanitizedDomain == null) return;
+-        FilteringConfigurationJni.get().removeAllowedDomain(mNativeController, sanitizedDomain);
++        String key = domainForRemoval(domain, getAllowedDomains());
++        if (key != null) FilteringConfigurationJni.get().removeAllowedDomain(mNativeController, key);
+     }
+ 
+     /**
+@@ -354,15 +353,25 @@ public final class FilteringConfiguration {
+                 FilteringConfigurationJni.get().getTemporaryAllowedDomains(mNativeController));
+     }
+ 
+-    private String sanitizeSite(String site) {
+-        // |site| is raw user input. We expect it to be either a domain or a URL.
++    static String domainForRemoval(String site, List<String> saved) {
++        // Legacy settings may contain hosts outside today's DNS validation.
++        // Removing the original entry must not reinterpret or strand it.
++        return saved.contains(site) ? site : sanitizeSite(site);
++    }
++
++    static String sanitizeSite(String site) {
++        // Preserve exact host keys for both add and remove. guessUrl rewrites
++        // single-label hosts such as "intranet" to an unrelated .com domain.
++        if (site == null || site.isEmpty()) return null;
++        if (ShieldsSiteState.canonicalHost(site) != null) return site;
++        // Settings also accepts URLs with a scheme, port or path.
+         try {
+-            URL candidate = new URL(URLUtil.guessUrl(site));
+-            return candidate.getHost();
+-        } catch (java.net.MalformedURLException e) {
++            URL candidate = new URL(site.contains("://") ? site : "https://" + site);
++            String host = candidate.getHost();
++            return ShieldsSiteState.canonicalHost(host) == null ? null : host;
++        } catch (MalformedURLException e) {
++            return null;
+         }
+-        // Could not parse |site| as URL or domain.
+-        return null;
+     }
+ 
+     @CalledByNative
+diff --git a/components/adblock/android/java/src/org/chromium/components/adblock/ShieldsSiteState.java b/components/adblock/android/java/src/org/chromium/components/adblock/ShieldsSiteState.java
+index 9e530e4f8c659ef57e3c9d7780de56cbfc3a9d6c..9859a7ab3024154aa5ca9c4433f1cfb397756ea0 100644
+--- a/components/adblock/android/java/src/org/chromium/components/adblock/ShieldsSiteState.java
++++ b/components/adblock/android/java/src/org/chromium/components/adblock/ShieldsSiteState.java
+@@ -17,7 +17,8 @@ public final class ShieldsSiteState {
+         if (host.endsWith(".")) host = host.substring(0, host.length() - 1);
+         try {
+             String ascii = IDN.toASCII(host, IDN.USE_STD3_ASCII_RULES).toLowerCase(Locale.ROOT);
+-            if (ascii.isEmpty() || ascii.length() > 253 || ascii.contains("..")) return null;
++            if (ascii.isEmpty() || ascii.length() > 253 || ascii.contains("..")
++                    || ascii.endsWith(".")) return null;
+             return ascii;
+         } catch (IllegalArgumentException e) {
+             return null;
+diff --git a/components/adblock/android/junit/src/org/chromium/components/adblock/ShieldsSiteStateTest.java b/components/adblock/android/junit/src/org/chromium/components/adblock/ShieldsSiteStateTest.java
+index a76700545785a20ffece47af58dd484abdf2eb6d..6bd958e1319c5935a294fbe94e1f40aaa7f755ea 100644
+--- a/components/adblock/android/junit/src/org/chromium/components/adblock/ShieldsSiteStateTest.java
++++ b/components/adblock/android/junit/src/org/chromium/components/adblock/ShieldsSiteStateTest.java
+@@ -58,6 +58,7 @@ public class ShieldsSiteStateTest {
+                         "example.com ",
+                         ".",
+                         "a..example",
++                        "example.com..",
+                         "example.com:443",
+                         "example.com/path",
+                         "example.com^$document",
+@@ -69,6 +70,24 @@ public class ShieldsSiteStateTest {
+         }
+     }
+ 
++    @Test
++    public void savedDomainsKeepExactHostKeys() {
++        for (String host : Arrays.asList("localhost", "intranet", "shop.example", "SHOP.Example.")) {
++            assertEquals(host, FilteringConfiguration.sanitizeSite(host));
++        }
++        assertEquals("intranet", FilteringConfiguration.sanitizeSite("https://intranet:8443/path"));
++        assertEquals("shop.example", FilteringConfiguration.sanitizeSite("https://shop.example/a"));
++        assertEquals("localhost", FilteringConfiguration.sanitizeSite("localhost:8000/page"));
++        assertNull(FilteringConfiguration.sanitizeSite("a..example"));
++        assertNull(FilteringConfiguration.sanitizeSite(""));
++        List<String> legacy = Arrays.asList("foo_bar.example", "intranet");
++        assertEquals("foo_bar.example",
++                FilteringConfiguration.domainForRemoval("foo_bar.example", legacy));
++        assertEquals("intranet",
++                FilteringConfiguration.domainForRemoval("https://intranet/path", legacy));
++        assertNull(FilteringConfiguration.domainForRemoval("other_bad.example", legacy));
++    }
++
+     @Test
+     public void nonWebPagesHaveNoSiteControls() {
+         for (String scheme : Arrays.asList("chrome", "file", "data", "about", "javascript", "ftp"))
+diff --git a/components/adblock/core/subscription/filtering_configuration_maintainer_impl.cc b/components/adblock/core/subscription/filtering_configuration_maintainer_impl.cc
+index 0233f3f618e1146a4e2dd5d8d07c99120ad86d5f..9112db4d8a39b4f8abc8993b04d13dc1fab37d1a 100644
+--- a/components/adblock/core/subscription/filtering_configuration_maintainer_impl.cc
++++ b/components/adblock/core/subscription/filtering_configuration_maintainer_impl.cc
+@@ -302,6 +302,7 @@ void FilteringConfigurationMaintainerImpl::StorageInitialized(
+   subscription_updater_->StartSchedule(
+       base::BindRepeating(&FilteringConfigurationMaintainerImpl::RunUpdateCheck,
+                           weak_ptr_factory_.GetWeakPtr()));
++  schedule_started_ = true;
+   TRACE_EVENT_ASYNC_END1(
+       "eyeo", "FilteringConfigurationMaintainerImpl::InitializeStorage",
+       TRACE_ID_LOCAL(this), "name", configuration_->GetName());
+@@ -424,6 +425,12 @@ void FilteringConfigurationMaintainerImpl::RunUpdateCheck() {
+     recommended_installer_->RunUpdateCheck();
+   }
+ 
++  // A terminal failure on a fresh profile leaves no installed entry to expire.
++  // Skip the synchronous StartSchedule tick: startup already tried these URLs.
++  if (schedule_started_) {
++    InstallMissingSubscriptions();
++  }
++
+   for (auto& subscription : current_state_) {
+     // Update subscriptions that are expired and aren't already in the process
+     // of installing an update.
+diff --git a/components/adblock/core/subscription/filtering_configuration_maintainer_impl.h b/components/adblock/core/subscription/filtering_configuration_maintainer_impl.h
+index da7d817442287d1f29cbf0f477a58a4d1234e15f..47e74a34bcd346e30cd25603f8be62e3dfb3210a 100644
+--- a/components/adblock/core/subscription/filtering_configuration_maintainer_impl.h
++++ b/components/adblock/core/subscription/filtering_configuration_maintainer_impl.h
+@@ -116,6 +116,7 @@ class FilteringConfigurationMaintainerImpl
+ 
+   SEQUENCE_CHECKER(sequence_checker_);
+   StorageStatus status_ = StorageStatus::Uninitialized;
++  bool schedule_started_ = false;
+   raw_ptr<FilteringConfiguration> configuration_;
+   std::unique_ptr<SubscriptionPersistentStorage> storage_;
+   std::unique_ptr<SubscriptionDownloader> downloader_;
+diff --git a/components/adblock/core/subscription/subscription_downloader_impl.cc b/components/adblock/core/subscription/subscription_downloader_impl.cc
+index ec4b14ad2905aa90fe4c4f99199247096ab40bde..1166e8eee7c213a67fe6c2bb8b2ebf9427c0e871 100644
+--- a/components/adblock/core/subscription/subscription_downloader_impl.cc
++++ b/components/adblock/core/subscription/subscription_downloader_impl.cc
+@@ -154,10 +154,11 @@ void SubscriptionDownloaderImpl::StartDownload(
+       identity,
+       OngoingDownload(std::move(callback),
+                       config::GetApprovedFallbackTransport(identity), policy));
+-  StartTransport(identity);
++  StartTransport(identity, identity);
+ }
+ 
+-void SubscriptionDownloaderImpl::StartTransport(const GURL& identity) {
++void SubscriptionDownloaderImpl::StartTransport(const GURL& identity,
++                                               GURL transport) {
+   auto found = ongoing_downloads_.find(identity);
+   if (found == ongoing_downloads_.end()) {
+     return;
+@@ -171,7 +172,6 @@ void SubscriptionDownloaderImpl::StartTransport(const GURL& identity) {
+   }
+   const auto token = state.token;
+   const bool approved = state.fallback.is_valid();
+-  const GURL transport = state.fallback_used ? state.fallback : identity;
+   if (approved) {
+     state.request->SetStrictTransportPolicy();
+   }
+@@ -209,7 +209,7 @@ bool SubscriptionDownloaderImpl::TryFallback(const GURL& identity,
+   diagnostic.parsed_privileged.reset();
+   diagnostic.stage = DiagnosticStage::Downloading;
+   persistent_metadata_->SetDiagnostics(identity, diagnostic);
+-  StartTransport(identity);
++  StartTransport(identity, found->second.fallback);
+   return true;
+ }
+ 
+@@ -418,21 +418,18 @@ void SubscriptionDownloaderImpl::OnConversionFinished(
+     }
+     if (!IsUrlAllowed(*redirect) || *redirect == identity ||
+         ongoing_downloads_.contains(*redirect) ||
+-        ++found->second.redirects > kMaxNumberOfRedirects ||
+-        (!config::AllowPrivilegedFilters(identity) &&
+-         config::AllowPrivilegedFilters(*redirect))) {
++        config::AllowPrivilegedFilters(identity) ||
++        config::AllowPrivilegedFilters(*redirect) ||
++        found->second.redirects.size() >= kMaxNumberOfRedirects ||
++        !found->second.redirects.insert(*redirect).second) {
+       AbortWithWarning(found,
+                        "Subscription redirect is unsafe, repeated or changes "
+                        "privilege identity");
+       return;
+     }
+-    // Keep legacy nonprivileged custom redirects without granting them a new
+-    // approved fallback. A fresh generation rejects the old transport callback.
+-    auto node = ongoing_downloads_.extract(found);
+-    const GURL target = *redirect;
+-    node.key() = target;
+-    ongoing_downloads_.insert(std::move(node));
+-    StartTransport(target);
++    // The selected URL still owns cancellation, conversion, diagnostics and
++    // storage. A custom redirect changes only the next transport.
++    StartTransport(identity, *redirect);
+     return;
+   }
+   AbortWithWarning(found, *absl::get<ConversionError>(result));
+diff --git a/components/adblock/core/subscription/subscription_downloader_impl.h b/components/adblock/core/subscription/subscription_downloader_impl.h
+index 5af9e5e275f334eaee70edf5cee4208a66ee83ca..377e4746f0a2ac56b977922e58f1c2e271f715d2 100644
+--- a/components/adblock/core/subscription/subscription_downloader_impl.h
++++ b/components/adblock/core/subscription/subscription_downloader_impl.h
+@@ -19,6 +19,7 @@
+ #define COMPONENTS_ADBLOCK_CORE_SUBSCRIPTION_SUBSCRIPTION_DOWNLOADER_IMPL_H_
+ 
+ #include <memory>
++#include <set>
+ #include <string>
+ #include <tuple>
+ 
+@@ -73,7 +74,7 @@ class SubscriptionDownloaderImpl final : public SubscriptionDownloader {
+     base::UnguessableToken token;
+     GURL fallback;
+     bool fallback_used = false;
+-    int redirects = 0;
++    std::set<GURL> redirects;
+     AdblockResourceRequest::RetryPolicy policy;
+   };
+   using OngoingDownloads = std::map<GURL, OngoingDownload>;
+@@ -86,7 +87,7 @@ class SubscriptionDownloaderImpl final : public SubscriptionDownloader {
+ 
+   bool IsUrlAllowed(const GURL& subscription_url) const;
+   bool IsConnectionAllowed() const;
+-  void StartTransport(const GURL& identity);
++  void StartTransport(const GURL& identity, GURL transport);
+   bool TryFallback(const GURL& identity, const std::string& failure);
+   void OnDownloadFinished(GURL identity,
+                           base::UnguessableToken token,
+diff --git a/components/adblock/core/subscription/subscription_persistent_storage_impl.cc b/components/adblock/core/subscription/subscription_persistent_storage_impl.cc
+index b9c3db31c9d826bbec635dc99a88f94b5e9a5640..b6142ee9f7a72977c5ae11463fd1d920371b9bb1 100644
+--- a/components/adblock/core/subscription/subscription_persistent_storage_impl.cc
++++ b/components/adblock/core/subscription/subscription_persistent_storage_impl.cc
+@@ -55,8 +55,11 @@ SubscriptionPersistentStorageImpl::SubscriptionPersistentStorageImpl(
+     SubscriptionPersistentMetadata* persistent_metadata,
+     storage::Boundary boundary)
+     : base_storage_dir_(std::move(base_storage_dir)),
+-      storage_runner_(base::ThreadPool::CreateSequencedTaskRunner(
+-          {base::MayBlock(), base::TaskShutdownBehavior::BLOCK_SHUTDOWN})),
++      // A replacement maintainer must wait for queued writes and removals from
++      // the previous instance, even when Shields is toggled rapidly.
++      storage_runner_(base::ThreadPool::CreateSequencedTaskRunnerForResource(
++          {base::MayBlock(), base::TaskShutdownBehavior::BLOCK_SHUTDOWN},
++          base_storage_dir_)),
+       boundary_(std::move(boundary)),
+       validator_(std::move(validator)),
+       persistent_metadata_(persistent_metadata) {}
+diff --git a/components/adblock/test/shields_diagnostics_unittest.cc b/components/adblock/test/shields_diagnostics_unittest.cc
+index 4062be6c3a84780a103107b750032f466d959446..3a2761fee709443fc364a10ddf23b35cb9849ab2 100644
+--- a/components/adblock/test/shields_diagnostics_unittest.cc
++++ b/components/adblock/test/shields_diagnostics_unittest.cc
+@@ -342,6 +342,21 @@ TEST_F(ShieldsLifecycleTest, RoutineUpdatesRunWithoutRecommendedInstaller) {
+   EXPECT_EQ(1, downloads->requests);
+ }
+ 
++TEST_F(ShieldsLifecycleTest, ScheduledCheckRetriesMissingSelectedLists) {
++  preloaded = RealBundleProvider();
++  Prepare();
++  ASSERT_EQ(1, downloads->requests);
++  downloads->Complete(TestUrl(), false);
++  scheduler->task.Run();
++  EXPECT_EQ(2, downloads->requests);
++  scheduler->task.Run();
++  EXPECT_EQ(2, downloads->requests);
++  configuration->RemoveFilterList(TestUrl());
++  scheduler->task.Run();
++  EXPECT_EQ(2, downloads->requests);
++  EXPECT_TRUE(downloads->callbacks.empty());
++}
++
+ TEST_F(ShieldsLifecycleTest, MetadataSurvivesReloadAndMarksInterruptedAttempts) {
+   prefs.SetBoolean(common::prefs::kAllowPrivilegedFilters, false);
+   SubscriptionDiagnostics d;
+@@ -781,6 +796,46 @@ TEST_F(ShieldsFallbackTest,
+   EXPECT_TRUE(received);
+ }
+ 
++TEST_F(ShieldsFallbackTest, CustomRedirectPreservesSelectedIdentity) {
++  const GURL selected("https://example.com/custom.txt");
++  const GURL mirror("https://mirror.example.com/list.txt");
++  Start(selected);
++  request->Deliver();
++  std::move(conversion.callbacks[0]).Run(mirror);
++  ASSERT_EQ(2, transports);
++  EXPECT_EQ(mirror, request->url);
++  request->Deliver();
++  EXPECT_EQ(selected, conversion.identities.back());
++  EXPECT_FALSE(conversion.privileges.back());
++  Convert(1, selected);
++  ASSERT_TRUE(received);
++  EXPECT_EQ(1, finished);
++  EXPECT_TRUE(metadata->GetDiagnostics(selected).parsed);
++  EXPECT_TRUE(metadata->GetDiagnostics(mirror).source.empty());
++}
++
++TEST_F(ShieldsFallbackTest, CustomRedirectRemainsCancellableAndBounded) {
++  const GURL selected("https://example.com/custom.txt");
++  const GURL mirror("https://mirror.example.com/list.txt");
++  Start(selected);
++  request->Deliver();
++  std::move(conversion.callbacks[0]).Run(mirror);
++  ASSERT_EQ(2, transports);
++  auto late = request->response;
++  downloader->CancelDownload(selected);
++  late.Run(mirror, base::FilePath(FILE_PATH_LITERAL("late.txt")), nullptr);
++  EXPECT_EQ(1u, conversion.callbacks.size());
++  EXPECT_EQ(0, finished);
++  Start(selected);
++  request->Deliver();
++  std::move(conversion.callbacks[1]).Run(mirror);
++  request->Deliver();
++  std::move(conversion.callbacks[2]).Run(mirror);
++  EXPECT_EQ(4, transports);
++  EXPECT_EQ(1, finished);
++  EXPECT_FALSE(received);
++}
++
+ TEST_F(ShieldsFallbackTest, MetadataRedirectCannotChangeApprovedIdentity) {
+   Start();
+   request->Deliver();
+diff --git a/components/adblock/test/shields_recovery_unittest.cc b/components/adblock/test/shields_recovery_unittest.cc
+index 6136bc39975322b3a82a63d12c5a9e4d3d475d51..cbb394752a9bff1f6bd0a2657b4de456f2969a0d 100644
+--- a/components/adblock/test/shields_recovery_unittest.cc
++++ b/components/adblock/test/shields_recovery_unittest.cc
+@@ -345,6 +345,23 @@ TEST_F(ShieldsRecoveryTest,
+   EXPECT_EQ("203001010002", reloaded[0]->GetCurrentVersion());
+   EXPECT_EQ("current", metadata.GetDiagnostics(Identity()).recovery);
+   EXPECT_EQ(2u, Generations());
++
++  // Recreate the store before the old unsubscribe task has drained.
++  store->RemoveSubscription(reloaded[0]);
++  reloaded.clear();
++  store = create();
++  store->LoadSubscriptions(base::BindLambdaForTesting(
++      [&](std::vector<scoped_refptr<InstalledSubscription>> loaded) {
++        EXPECT_TRUE(loaded.empty());
++      }));
++  store->StoreSubscription(Data("203001010003"),
++                           base::BindLambdaForTesting(
++                               [&](scoped_refptr<InstalledSubscription> data) {
++                                 first = std::move(data);
++                               }));
++  tasks.RunUntilIdle();
++  ASSERT_TRUE(first);
++  Check("203001010003", "current");
+ }
+ 
+ TEST_F(ShieldsRecoveryTest,
+diff --git a/content/public/android/java/src/org/chromium/content/browser/webcontents/WebContentsImpl.java b/content/public/android/java/src/org/chromium/content/browser/webcontents/WebContentsImpl.java
+index 2c32b674c0f59e98f223d4b9132fd82a3774bd29..95235ecab1bb0dd832c3322ff6c7a46401eba604 100644
+--- a/content/public/android/java/src/org/chromium/content/browser/webcontents/WebContentsImpl.java
++++ b/content/public/android/java/src/org/chromium/content/browser/webcontents/WebContentsImpl.java
+@@ -118,6 +118,16 @@ public class WebContentsImpl
+         return true;
+     }
+ 
++    // A resumed Settings screen or another browser window does not own this page.
++    private boolean isRoadiumPagePlaybackBlocked() {
++        if (!DeviceInfo.isAutomotive()) return false;
++        if (!ApplicationStatus.isInitialized()) return true;
++        WindowAndroid window = getTopLevelNativeWindow();
++        return window == null
++                || ApplicationStatus.getStateForActivity(window.getActivity().get())
++                        != ActivityState.RESUMED;
++    }
++
+     private boolean mRoadiumGuardActive;
+     private boolean mRoadiumSavedMute;
+     private @Nullable RoadiumMediaPolicy mRoadiumMediaPolicy;
+@@ -132,7 +142,7 @@ public class WebContentsImpl
+ 
+         private void applyRestrictions() {
+             if (mNativeWebContentsAndroid == 0) return;
+-            boolean blocked = isRoadiumMediaPlaybackBlocked();
++            boolean blocked = isRoadiumPagePlaybackBlocked();
+             if (blocked && !mRoadiumGuardActive) {
+                 mRoadiumSavedMute = isAudioMuted();
+                 mRoadiumGuardActive = true;
+@@ -151,12 +161,19 @@ public class WebContentsImpl
+             applyRestrictions();
+         }
+ 
++        @Override
++        public void onTopLevelNativeWindowChanged(@Nullable WindowAndroid windowAndroid) {
++            applyRestrictions();
++        }
++
+         @Override
+         public void mediaStartedPlaying(int id, boolean hasAudio, boolean hasVideo) {
+-            if (isRoadiumMediaPlaybackBlocked() && mNativeWebContentsAndroid != 0) {
+-                applyRestrictions();
+-                // Catch script/renderer restarts as well as media-session commands.
++            if (mNativeWebContentsAndroid == 0) return;
++            if (mRoadiumGuardActive) {
++                // Catch script/renderer restarts even without an activity transition.
+                 pauseRoadiumMediaPlayers();
++            } else {
++                applyRestrictions();
+             }
+         }
+     }
+@@ -748,10 +765,14 @@ public class WebContentsImpl
+     @Override
+     public void setAudioMuted(boolean mute) {
+         checkNotDestroyed();
+-        if (mRoadiumGuardActive || isRoadiumMediaPlaybackBlocked()) {
++        if (mRoadiumGuardActive || isRoadiumPagePlaybackBlocked()) {
++            boolean enteringGuard = !mRoadiumGuardActive;
+             mRoadiumSavedMute = mute;
+             mRoadiumGuardActive = true;
+-            mute = true;
++            WebContentsImplJni.get().setAudioMuted(mNativeWebContentsAndroid, true);
++            // A mute request can arrive before the posted policy initialization.
++            if (enteringGuard) pauseRoadiumMediaPlayers();
++            return;
+         }
+         WebContentsImplJni.get().setAudioMuted(mNativeWebContentsAndroid, mute);
+     }
+diff --git a/content/public/android/junit/src/org/chromium/content/browser/webcontents/WebContentsImplTest.java b/content/public/android/junit/src/org/chromium/content/browser/webcontents/WebContentsImplTest.java
+index 009c3ca8c0379138fab7026781de1253688d1b05..959de94208293c4e71996ded9bdefb7e47dc3ded 100644
+--- a/content/public/android/junit/src/org/chromium/content/browser/webcontents/WebContentsImplTest.java
++++ b/content/public/android/junit/src/org/chromium/content/browser/webcontents/WebContentsImplTest.java
+@@ -32,6 +32,7 @@ import org.chromium.base.test.util.Feature;
+ import org.chromium.content_public.browser.NavigationController;
+ import org.chromium.content_public.browser.StylusWritingHandler;
+ import org.chromium.ui.base.EventForwarder;
++import org.chromium.ui.base.WindowAndroid;
+ import org.junit.After;
+ import org.junit.Before;
+ import org.junit.Rule;
+@@ -44,6 +45,7 @@ import org.robolectric.RuntimeEnvironment;
+ import org.robolectric.annotation.Config;
+ import org.robolectric.shadows.ShadowLooper;
+ 
++import java.lang.ref.WeakReference;
+ import java.util.concurrent.atomic.AtomicBoolean;
+ 
+ /** Unit tests for {@link WebContentsImpl}. */
+@@ -112,6 +114,10 @@ public class WebContentsImplTest {
+     }
+ 
+     private void createAutomotiveContents() {
++        createAutomotiveContents(false);
++    }
++
++    private void createAutomotiveContents(boolean unmuteBeforeInitialization) {
+         mWebContentsImpl.clearNativePtr();
+         DeviceInfo.setIsAutomotiveForTesting(true);
+         if (!ApplicationStatus.isInitialized()) {
+@@ -129,7 +135,12 @@ public class WebContentsImplTest {
+                         })
+                 .when(mWebContentsJniMock)
+                 .setAudioMuted(anyLong(), anyBoolean());
++        WindowAndroid owner = mock(WindowAndroid.class);
++        when(owner.getActivity()).thenAnswer(invocation -> new WeakReference<>(mRoadiumActivity));
++        when(mWebContentsJniMock.getTopLevelNativeWindow(mNativeWebContentsAndroid))
++                .thenReturn(owner);
+         mWebContentsImpl = WebContentsImpl.create(mNativeWebContentsAndroid, mNavigationController);
++        if (unmuteBeforeInitialization) mWebContentsImpl.setAudioMuted(false);
+         ShadowLooper.idleMainLooper();
+     }
+ 
+@@ -162,6 +173,46 @@ public class WebContentsImplTest {
+         verify(mWebContentsJniMock, never()).suspendAllMediaPlayers(anyLong());
+     }
+ 
++    @Test
++    @Feature({"Roadium Automotive"})
++    public void testAutomotiveOnlyResumedOwnerCanUnmute() {
++        createAutomotiveContents();
++        setActivityState(ActivityState.RESUMED);
++        setActivityState(ActivityState.PAUSED);
++        Activity settings = mock(Activity.class);
++        ApplicationStatus.onStateChangeForTesting(settings, ActivityState.CREATED);
++        try {
++            ApplicationStatus.onStateChangeForTesting(settings, ActivityState.RESUMED);
++            assertTrue(mActualMute.get());
++            mWebContentsImpl.setAudioMuted(false);
++            assertTrue(mActualMute.get());
++            mWebContentsImpl.getWebContentsObserverProxy().mediaStartedPlaying(77, true, true);
++            verify(mWebContentsJniMock, times(3))
++                    .pauseMediaPlayersForRoadium(mNativeWebContentsAndroid);
++        } finally {
++            ApplicationStatus.onStateChangeForTesting(settings, ActivityState.DESTROYED);
++        }
++        setActivityState(ActivityState.RESUMED);
++        assertFalse(mActualMute.get());
++        WindowAndroid owner = mWebContentsImpl.getTopLevelNativeWindow();
++        when(mWebContentsJniMock.getTopLevelNativeWindow(mNativeWebContentsAndroid)).thenReturn(null);
++        mWebContentsImpl.getWebContentsObserverProxy().onTopLevelNativeWindowChanged(null);
++        assertTrue(mActualMute.get());
++        when(mWebContentsJniMock.getTopLevelNativeWindow(mNativeWebContentsAndroid)).thenReturn(owner);
++        mWebContentsImpl.getWebContentsObserverProxy().onTopLevelNativeWindowChanged(owner);
++        assertFalse(mActualMute.get());
++    }
++
++    @Test
++    @Feature({"Roadium Automotive"})
++    public void testAutomotiveEarlyMuteRequestStillPausesPlayers() {
++        createAutomotiveContents(true);
++        assertTrue(mActualMute.get());
++        verify(mWebContentsJniMock).pauseMediaPlayersForRoadium(mNativeWebContentsAndroid);
++        setActivityState(ActivityState.RESUMED);
++        assertFalse(mActualMute.get());
++    }
++
+     @Test
+     @Feature({"Roadium Automotive"})
+     public void testAutomotiveCannotUnmuteWhilePaused() {

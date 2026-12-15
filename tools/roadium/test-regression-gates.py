@@ -5,6 +5,8 @@ import gzip
 import importlib.util
 import json
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import unittest
 from unittest import mock
@@ -98,6 +100,26 @@ class GatesTest(unittest.TestCase):
             with self.subTest(actual=actual), self.assertRaises(ValueError):
                 attach_native_results(copy.deepcopy(inventory), native)
 
+    def test_optimized_artifact_verifier_fails_closed(self):
+        result = subprocess.run([sys.executable, '-O', str(Path(__file__).with_name('verify-artifacts.py')),
+                                 '--arch', 'x64'], capture_output=True, text=True)
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn('requires assertions', result.stderr)
+
+    def test_generated_theme_pages_match_repository(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            bear = root / 'media/test/data/bear.mp4'
+            bear.parent.mkdir(parents=True)
+            bear.write_bytes(b'media fixture')
+            output = root / 'served'
+            subprocess.run([sys.executable, str(Path(__file__).with_name('make-fixtures.py')),
+                            '--source', str(root), '--output', str(output)], check=True,
+                           stdout=subprocess.DEVNULL)
+            for page in ('theme-native.html', 'theme-light.html'):
+                self.assertEqual((FORK / 'tools/roadium/fixtures' / page).read_bytes(),
+                                 (output / page).read_bytes())
+
     def test_release_rejects_missing_or_offline(self):
         spec = importlib.util.spec_from_file_location('release', Path(__file__).with_name('release-gates.py'))
         release = importlib.util.module_from_spec(spec)
@@ -128,7 +150,9 @@ class GatesTest(unittest.TestCase):
                 path = root / name
                 path.write_text(json.dumps(value), encoding='utf-8')
                 return digest(path.read_bytes())
+            offset = integrity['baseline']['roadium_version_code_offset']
             suite = dict(status='passed', mode='full', integrity=integrity, tools=runner.tool_identity(),
+                         version_codes={'arm64': 801003702 + offset, 'x64': 801003708 + offset},
                          source_patch_sha256='a'*64, source_overlay_tree='b'*40, results={})
             for name, row in plan['suites'].items():
                 results = dict(all_tests=row['tests'], disabled_tests=[],
@@ -139,12 +163,16 @@ class GatesTest(unittest.TestCase):
             for arch in ('x64', 'arm64'):
                 manifest = read_json(FORK / 'docs/shields/evidence/card08' / (arch+'-build-manifest.json'))
                 manifest.update(source_patch_sha256='a'*64, source_overlay_tree='b'*40,
+                                source_patches=integrity['baseline']['patches'],
+                                version_code=suite['version_codes'][arch],
                                 roadium_version_code_offset=integrity['baseline']['roadium_version_code_offset'])
                 (root / arch).mkdir()
                 for item in manifest['artifacts']:
                     data = (arch + item['file']).encode()
                     (root / arch / item['file']).write_bytes(data)
                     item.update(sha256=digest(data), bytes=len(data))
+                    # The historical Card 08 fixture predates script verification.
+                    item['bundled_filters']['resources']['IDR_ADBLOCK_SNIPPETS_JS'] = ['fixture.pak']
                 write(arch+'-build-manifest.json', manifest)
             write('approvals.json', dict(scope=plan['scope'], excluded_cards=plan['excluded_cards'], gates={}))
             blocked = release.evaluate(root)
@@ -167,6 +195,36 @@ class GatesTest(unittest.TestCase):
                     item['jar_signature_status'] = 'verified'
                 write(arch+'-build-manifest.json', manifest)
             self.assertEqual(release.evaluate(root)['status'], 'evidence_complete')
+            original = read_json(root / 'x64-build-manifest.json')
+            for field, value in (('version_code', 801003718), ('packaged_abi', 'arm64-v8a'),
+                                 ('compiler_exit', False), ('bundletool_exit', False)):
+                with self.subTest(field=field):
+                    write('x64-build-manifest.json', {**original, field: value})
+                    with self.assertRaisesRegex(ValueError, 'Artifact verification'):
+                        release.evaluate(root)
+            for field, value in (('certificate_sha256', None), ('certificate_sha256', 'z'*64),
+                                 ('apk_signature_v2', False), ('native_abis', ['arm64-v8a']),
+                                 ('bundled_filters', {'resources': {'one': ['pack']}})):
+                with self.subTest(field=field, value=value):
+                    changed = copy.deepcopy(original)
+                    apk = next(a for a in changed['artifacts'] if a['file'].endswith('.apk'))
+                    if value is None:
+                        del apk[field]
+                    else:
+                        apk[field] = value
+                    write('x64-build-manifest.json', changed)
+                    with self.assertRaises(ValueError):
+                        release.evaluate(root)
+            changed = copy.deepcopy(original)
+            apk = next(a for a in changed['artifacts'] if a['file'].endswith('.apk'))
+            apk['certificate_sha256'] = release.DIAGNOSTIC_CERTIFICATE.upper()
+            write('x64-build-manifest.json', changed)
+            self.assertEqual(release.evaluate(root)['status'], 'blocked')
+            write('x64-build-manifest.json', original)
+            incomplete = copy.deepcopy(approvals)
+            incomplete['gates'][plan['manual_gates'][0]]['reviewer'] = '  '
+            write('approvals.json', incomplete)
+            self.assertEqual(release.evaluate(root)['status'], 'blocked')
             approvals['binding']['source_patch_sha256'] = 'd'*64
             write('approvals.json', approvals)
             self.assertEqual(release.evaluate(root)['status'], 'blocked')

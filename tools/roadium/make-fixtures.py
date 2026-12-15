@@ -15,7 +15,7 @@ def main():
     args = parser.parse_args()
     bear = args.source / 'media/test/data/bear.mp4'
     fixtures = Path(__file__).resolve().parent / 'fixtures'
-    names = ('index.html', 'fullscreen-video.html')
+    names = ('index.html', 'fullscreen-video.html', 'theme-native.html', 'theme-light.html')
     if not bear.is_file() or any(not (fixtures / name).is_file() for name in names):
         parser.error('Chromium bear.mp4 and repository HTML fixtures are required')
     if any((args.output / name).resolve() == original.resolve()

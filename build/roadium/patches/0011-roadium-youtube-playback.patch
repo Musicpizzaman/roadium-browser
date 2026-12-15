@@ -1,0 +1,214 @@
+diff --git a/components/adblock/core/resources/snippets/dist/isolated-first-all.source.jst b/components/adblock/core/resources/snippets/dist/isolated-first-all.source.jst
+index a91add7d8b2cdf743e6d99bd0a3db551ed4001c7..aee077c7983cc2ac532d61eeed6a83a08f629720 100644
+--- a/components/adblock/core/resources/snippets/dist/isolated-first-all.source.jst
++++ b/components/adblock/core/resources/snippets/dist/isolated-first-all.source.jst
+@@ -2095,7 +2095,80 @@
+ 
+   let {isNaN, MutationObserver: MutationObserver$1, parseInt, parseFloat, setTimeout} = $(window);
+ 
++  // YouTube reuses players across ad breaks. The generic XPath trigger
++  // controls every matching video on the page, including unrelated players.
++  // Share one set of media listeners across the matched Anti-CV rules.
++  let youtubeWatching = false;
++  function watchYoutubePlayers() {
++    if (youtubeWatching)
++      return;
++    youtubeWatching = true;
++    const players = new WeakSet();
++    const content = new WeakMap();
++    // A stale marker can linger into the next source. Allow at most one
++    // seek per continuous ad break, even when the video element is replaced.
++    const skipped = new WeakSet();
++    const adSelector = ".ad-showing, .ad-interrupting";
++    const playerSelector = ".html5-video-player, #movie_player";
++    const videoSelector = "video.html5-main-video, video.video-stream";
++
++    function check(video) {
++      if (!video.matches(videoSelector))
++        return;
++      const player = video.closest(playerSelector);
++      if (!player)
++        return;
++      if (!players.has(player)) {
++        players.add(player);
++        const observer = new MutationObserver$1(() => {
++          if (!player.matches(adSelector))
++            skipped.delete(player);
++          for (const item of player.querySelectorAll(videoSelector))
++            check(item);
++        });
++        observer.observe(player, {attributes: true, attributeFilter: ["class"]});
++      }
++      if (!player.matches(adSelector)) {
++        skipped.delete(player);
++        // An ad class can precede the media swap. Don't seek the program
++        // while its old source is still playing, even when it returns.
++        if (video.currentTime > 0 && video.currentSrc)
++          content.set(video, video.currentSrc);
++        return;
++      }
++      if (skipped.has(player) || !video.currentSrc ||
++          video.paused || video.ended || video.seeking ||
++          !Number.isFinite(video.duration) || video.duration <= 0.5 ||
++          !Number.isFinite(video.currentTime) ||
++          video.currentTime >= video.duration - 0.5 ||
++          content.get(video) === video.currentSrc ||
++          player.querySelectorAll(videoSelector).length !== 1)
++        return;
++      // Leave mute, playback rate and play/pause ownership with the user.
++      skipped.add(player);
++      video.currentTime = video.duration - 0.1;
++    }
++
++    const onMedia = event => {
++      if (event.target.localName === "video")
++        check(event.target);
++    };
++    for (const type of ["loadedmetadata", "durationchange", "playing", "timeupdate"])
++      document$1.addEventListener(type, onMedia, true);
++    for (const video of document$$(videoSelector))
++      check(video);
++  }
++
+   function skipVideo(playerSelector, xpathCondition, ...attributes) {
++    if (!attributes.length &&
++        (playerSelector === ".video-stream" ||
++         playerSelector === "video.html5-main-video") &&
++        xpathCondition.includes("ad-interrupting") &&
++        ["www.youtube.com", "m.youtube.com", "www.youtube-nocookie.com",
++         "youtube-nocookie.com"].includes(document$1.location.hostname)) {
++      watchYoutubePlayers();
++      return;
++    }
+     const formattedArguments = formatArguments(arguments);
+     const optionalParameters = new Map([
+       ["-max-attempts", "10"],
+@@ -4584,14 +4657,14 @@ const callback = (environment, ...filters) => {
+ 
+           if ($(needle).length > 0 &&
+             $(needle).some(path => !findOwner(obj, path)))
+-            return obj;
++            continue;
+ 
+           if ($(stackNeedle) &&
+             $(stackNeedle).length > 0 && !matchesStackTrace(stackNeedle))
+-            return obj;
++            continue;
+ 
+           for (let path of prune) {
+-            if (path.includes("{}") || path.includes("[]"))
++            if (path.includes("{}") || path.includes("[]") || path.includes("[-]"))
+               prunePathWithPlaceholders(obj, path, formattedArgs);
+             else
+               prunePathSimple(obj, path, formattedArgs);
+@@ -4607,6 +4680,20 @@ const callback = (environment, ...filters) => {
+         for (let i = 0; i < pathParts.length; i++) {
+           let part = pathParts[i];
+ 
++          if (part === "[-]") {
++            // Remove the matching array entries, preserving adjacent matches
++            // and the order of the rest. Only accept a literal property path.
++            const suffix = pathParts.slice(i + 1);
++            if (Array.isArray(currentObj) && suffix.length &&
++                suffix.every(key => key && !["[]", "{}", "[-]", "*"].includes(key))) {
++              const needle = suffix.join(".");
++              for (let index = currentObj.length - 1; index >= 0; index--) {
++                if (findOwner(currentObj[index], needle))
++                  apply$2(Array.prototype.splice, currentObj, [index, 1]);
++              }
++            }
++            return;
++          }
+           if (part === "[]") {
+             if (Array.isArray(currentObj)) {
+               debugLog("info", `Iterating over array at: ${part}`);
+diff --git a/components/adblock/core/subscription/subscription_collection_impl.cc b/components/adblock/core/subscription/subscription_collection_impl.cc
+index edf043bb08b5601fd892feaa0f00fd681747ee1e..d2ffb240ba4c366a7b57f9050a5ee72280a4612b 100644
+--- a/components/adblock/core/subscription/subscription_collection_impl.cc
++++ b/components/adblock/core/subscription/subscription_collection_impl.cc
+@@ -293,7 +293,20 @@ base::ListValue SubscriptionCollectionImpl::GenerateSnippets(
+       continue;
+     }
+     auto matched = subscription->MatchSnippets(document_domain);
++    // Anti-CV protects the desktop bootstrap, but only applies its player
++    // JSON rule on mobile. Cover later desktop player and playlist responses
++    // only while the corresponding maintained desktop rule still matches.
++    bool add_player_prune = false;
+     for (const auto& snippet : matched) {
++      if (snippet.command == "override-property-read" &&
++          snippet.arguments.size() == 2 &&
++          snippet.arguments[0] == "ytInitialPlayerResponse.adSlots" &&
++          snippet.arguments[1] == "emptyArray" &&
++          document_domain == "www.youtube.com" &&
++          frame_url.host() == document_domain &&
++          subscription->GetSourceUrl() == AntiCVUrl()) {
++        add_player_prune = true;
++      }
+       base::ListValue call;
+       call.Append(base::Value(snippet.command));
+       for (const auto& arg : snippet.arguments) {
+@@ -301,6 +314,15 @@ base::ListValue SubscriptionCollectionImpl::GenerateSnippets(
+       }
+       snippets.Append(std::move(call));
+     }
++    if (add_player_prune) {
++      base::ListValue call;
++      call.Append("json-prune");
++      call.Append("playerResponse.adPlacements playerResponse.playerAds "
++                  "playerResponse.adSlots adPlacements playerAds adSlots "
++                  "[].playerResponse.adPlacements [].playerResponse.playerAds "
++                  "[].playerResponse.adSlots");
++      snippets.Append(std::move(call));
++    }
+   }
+ 
+   return snippets;
+diff --git a/components/adblock/test/shields_youtube_unittest.cc b/components/adblock/test/shields_youtube_unittest.cc
+index 64e708f82704eeacd5115ce6bcf3bf0b330d12ea..ffe6af0d1a6f1fc81adc8b0a5b25f57fe0784218 100644
+--- a/components/adblock/test/shields_youtube_unittest.cc
++++ b/components/adblock/test/shields_youtube_unittest.cc
+@@ -170,6 +170,44 @@ TEST(ShieldsYoutubeTest, YoutubeIdentityAndLiveOptOut) {
+   }
+ }
+ 
++TEST(ShieldsYoutubeTest, DesktopPlayerPruningRequiresMaintainedRule) {
++  base::test::TaskEnvironment tasks;
++  const char* rule =
++      "www.youtube.com,m.youtube.com#$#override-property-read "
++      "ytInitialPlayerResponse.adSlots emptyArray";
++  const GURL desktop(kPages[0]);
++  for (const auto& url :
++       {AntiCVUrl(),
++        GURL("https://raw.githubusercontent.com/uazo/cromite/master/tools/"
++             "filters/experimental-cromite-filters.txt"),
++        GURL("https://custom.invalid/copied.txt")}) {
++    auto installed = base::MakeRefCounted<InstalledSubscriptionImpl>(
++        Convert(rule, true, url), Subscription::InstallationState::Installed,
++        base::Time::Now());
++    auto policy = base::MakeRefCounted<PrivilegedFilterPolicy>(true);
++    SubscriptionCollectionImpl snapshot({installed}, "adblock", policy);
++    const size_t original = config::AllowPrivilegedFilters(url) ? 1u : 0u;
++    auto calls = snapshot.GenerateSnippets(desktop, {});
++    ASSERT_EQ(url == AntiCVUrl() ? 2u : original, calls.size());
++    if (url == AntiCVUrl()) {
++      const auto& prune = calls[1].GetList();
++      ASSERT_EQ(2u, prune.size());
++      EXPECT_EQ("json-prune", prune[0].GetString());
++      EXPECT_EQ("playerResponse.adPlacements playerResponse.playerAds "
++                "playerResponse.adSlots adPlacements playerAds adSlots "
++                "[].playerResponse.adPlacements [].playerResponse.playerAds "
++                "[].playerResponse.adSlots",
++                prune[1].GetString());
++    }
++    EXPECT_EQ(original, snapshot.GenerateSnippets(GURL(kPages[1]), {}).size());
++    EXPECT_EQ(original,
++              snapshot.GenerateSnippets(GURL(kPages[7]), {desktop}).size());
++    EXPECT_TRUE(snapshot.GenerateSnippets(GURL(kPages[7]), {}).empty());
++    policy->SetEnabled(false);
++    EXPECT_TRUE(snapshot.GenerateSnippets(desktop, {}).empty());
++  }
++}
++
+ TEST(ShieldsYoutubeTest, MaintainedDefaultAndExplicitExperimentalOptIn) {
+   const GURL experimental(
+       "https://raw.githubusercontent.com/uazo/cromite/master/"

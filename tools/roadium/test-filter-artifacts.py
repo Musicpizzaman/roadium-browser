@@ -32,17 +32,20 @@ class FilterPackageTest(unittest.TestCase):
         (self.generated / 'grit').mkdir(parents=True)
         notices = b'Fixture copyright and license\n'
         (inputs / 'NOTICES.txt').write_bytes(notices)
+        script = inputs.parent / 'snippets/dist/isolated-first-all.source.jst'
+        script.parent.mkdir(parents=True)
+        script.write_bytes(b'fixture script')
         manifest = {'revision': 'fixture', 'notices_sha256': self.digest(notices),
                     'inputs': []}
-        for name, content in [('easylist.fb', b'EasyList fixture'),
-                              ('anticv.fb', b'AntiCV fixture')]:
+        for name, source, content in [('easylist.fb', 'easylist.txt.gz', b'EasyList fixture'),
+                                      ('anticv.fb', 'abp-filters-anti-cv.txt.gz', b'AntiCV fixture')]:
             (self.generated / name).write_bytes(content)
-            manifest['inputs'].append({'flatbuffer_bytes': len(content),
+            manifest['inputs'].append({'file': source, 'flatbuffer_bytes': len(content),
                                       'flatbuffer_sha256': self.digest(content)})
         encoded = (json.dumps(manifest) + '\n').encode()
         (self.generated / 'roadium-bundled-manifest.json').write_bytes(encoded)
         self.payloads = dict(enumerate([b'EasyList fixture', b'AntiCV fixture',
-                                       encoded, notices], 10020))
+                                       encoded, notices, script.read_bytes()], 10020))
         header = ''.join(f'#define {name} (::ui::AllowlistedResource<{10020 + i}>(), {10020 + i})\n'
                          for i, name in enumerate(RESOURCE_NAMES))
         (self.generated / 'grit/adblock_resources.h').write_text(header)
@@ -96,6 +99,27 @@ class FilterPackageTest(unittest.TestCase):
             self.package_with(dict(self.payloads, **{}) | {10020: bad})
             with self.assertRaisesRegex(ValueError, 'Wrong packaged'):
                 self.verify()
+
+    def test_stale_packaged_snippet_fails(self):
+        self.package_with(self.payloads | {10024: gzip.compress(b'old script', mtime=0)})
+        with self.assertRaisesRegex(ValueError, 'Wrong packaged.*SNIPPETS_JS'):
+            self.verify()
+
+    def test_manifest_requires_both_input_identities_in_either_order(self):
+        path = self.generated / 'roadium-bundled-manifest.json'
+        manifest = json.loads(path.read_bytes())
+        first, second = manifest['inputs']
+        for rows in ([], [first], [first, first], [first, second, first],
+                     [first, dict(second, file='unknown.txt.gz')], [second, first]):
+            with self.subTest(inputs=rows):
+                encoded = json.dumps(dict(manifest, inputs=rows)).encode()
+                path.write_bytes(encoded)
+                self.package_with(self.payloads | {10022: encoded})
+                if rows == [second, first]:
+                    self.verify()
+                else:
+                    with self.assertRaisesRegex(ValueError, 'manifest input'):
+                        self.verify()
 
     def test_generated_manifest_hash_mismatch_fails(self):
         path = self.generated / 'roadium-bundled-manifest.json'
