@@ -1,0 +1,15 @@
+diff --git a/chrome/android/java/AndroidManifest.xml b/chrome/android/java/AndroidManifest.xml
+--- a/chrome/android/java/AndroidManifest.xml
++++ b/chrome/android/java/AndroidManifest.xml
+@@ -1369,9 +1369,9 @@ by a child template that "extends" this file.
+       <meta-data android:name="android.content.APP_RESTRICTIONS"
+           android:resource="@xml/app_restrictions"/>
+ 
+-      {% if enable_arcore == 'true' %}
+-      <!-- This tag indicates that this application optionally uses ARCore. -->
++      <!-- The XR split ships ARCore version metadata even when WebXR is disabled. -->
+       <meta-data android:name="com.google.ar.core" android:value="optional" />
++      {% if enable_arcore == 'true' %}
+       <meta-data
+           android:name="com.google.ar.core.load_32bit_so_from_split_module"
+           android:value="optional" />

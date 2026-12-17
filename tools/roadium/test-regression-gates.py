@@ -9,10 +9,56 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 from unittest import mock
 
+from regression_checks import check_arcore
 from regression_checks import FORK, check_results, digest, inside, offline, patches, read_json, snapshots
 from youtube_inventory import attach_native_results
+
+
+class ArCoreTest(unittest.TestCase):
+    def setUp(self):
+        self.base = ET.fromstring("""
+            <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <application>
+                <meta-data android:name="com.google.ar.core" android:value="optional"/>
+              </application>
+            </manifest>""")
+        self.xr = ET.fromstring("""
+            <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <queries><package android:name="com.google.ar.core"/></queries>
+              <application>
+                <meta-data android:name="com.google.ar.core.min_apk_version" android:value="240920000"/>
+              </application>
+            </manifest>""")
+        self.modules = {'xr': self.xr, 'base': self.base}
+        self.android = '{http://schemas.android.com/apk/res/android}'
+
+    def test_optional_base_covers_xr(self):
+        self.assertEqual(check_arcore(self.modules),
+                         {'dependency': 'optional', 'minimum_version_modules': ['xr']})
+
+    def test_query_alone_does_not_declare_arcore(self):
+        self.base.find('application').clear()
+        with self.assertRaisesRegex(ValueError, 'optional ARCore'):
+            check_arcore(self.modules)
+
+    def test_required_arcore_excludes_cars(self):
+        self.base.find('application/meta-data').set(self.android + 'value', 'required')
+        with self.assertRaisesRegex(ValueError, 'optional ARCore'):
+            check_arcore(self.modules)
+
+    def test_required_camera_excludes_cars(self):
+        camera = ET.SubElement(self.base, 'uses-feature',
+                               {self.android + 'name': 'android.hardware.camera.ar'})
+        for required in (None, 'true'):
+            if required:
+                camera.set(self.android + 'required', required)
+            with self.subTest(required=required), self.assertRaisesRegex(ValueError, 'AR camera'):
+                check_arcore(self.modules)
+        camera.set(self.android + 'required', 'false')
+        check_arcore(self.modules)
 
 
 class GatesTest(unittest.TestCase):

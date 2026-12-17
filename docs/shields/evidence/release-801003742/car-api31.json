@@ -1,0 +1,29 @@
+{
+  "device_spec": {
+    "supportedAbis": [
+      "arm64-v8a"
+    ],
+    "supportedLocales": [
+      "en-US"
+    ],
+    "sdkVersion": 31,
+    "screenDensity": 160,
+    "deviceFeatures": [
+      "android.hardware.type.automotive"
+    ]
+  },
+  "selected_files": [
+    "base-en.apk",
+    "base-master.apk",
+    "chrome-master.apk",
+    "on_demand-master.apk"
+  ],
+  "sha256": "8e722aa5521dabb7e2a41380bb811270b3bf96e971e82fc298e9ae7ee90a62be",
+  "version_code": 801003742,
+  "arcore_in_base": "optional",
+  "xr_installed": false,
+  "required_automotive": true,
+  "advertising_id_permission": false,
+  "zipalign_16k": "passed for diagnostic APK and extracted splits",
+  "scope": "Local bundletool simulation; no Play or vehicle results"
+}

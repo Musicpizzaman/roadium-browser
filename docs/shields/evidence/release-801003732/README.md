@@ -1,8 +1,9 @@
 # Roadium playback and Shields internal test 801003732
 
-Use the [signing and Play Console guide](../../PLAY_CONSOLE_UPDATE_801003732.md)
-for the existing Android Automotive OS internal testing track. The ARM64 bundle
-is prepared for the existing Roadium upload key. Signing and Play upload are separate manual steps. No production promotion is authorized by this record.
+Play rejected 801003732 during upload due to missing ARCore dependency metadata.
+The local checks below describe that build. Use the
+[801003742 replacement instructions](../../PLAY_CONSOLE_UPDATE_801003742.md)
+for the existing Automotive internal testing track.
 
 ## What changed
 

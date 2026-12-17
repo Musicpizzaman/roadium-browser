@@ -14,6 +14,7 @@ import zipfile
 
 from overlay_series import VerifiedSeries
 from filter_artifacts import verify_filter_package
+from regression_checks import check_arcore
 
 if not __debug__:
     sys.exit('Artifact verification requires assertions. Disable Python optimization (-O).')
@@ -57,6 +58,7 @@ validation = subprocess.run([str(java), '-jar', str(bundletool), 'validate',
                             stderr=subprocess.STDOUT, text=True, check=True)
 (workspace / f'roadium-{arch}-bundle-validation.txt').write_text(validation.stdout)
 modules = {}
+manifests_by_module = {}
 browser_entry = False
 expected_modules = ('base', 'on_demand', 'stack_unwinder', 'xr', 'chrome')
 with zipfile.ZipFile(bundle) as archive:
@@ -69,6 +71,7 @@ for name in expected_modules:
           'manifest', '--bundle=' + str(bundle), '--module=' + name],
           stderr=subprocess.DEVNULL)
     root = ET.fromstring(xml)
+    manifests_by_module[name] = root
     sdk = root.find('uses-sdk')
     assert sdk is not None
     minimum = sdk.get(android + 'minSdkVersion')
@@ -104,6 +107,7 @@ for name in expected_modules:
         assert all(e.get(android + 'value') != 'true' for e in app.iter('meta-data')
                    if e.get(android + 'name') == 'distractionOptimized')
         (workspace / f'roadium-{arch}-manifest.xml').write_bytes(xml)
+arcore = check_arcore(manifests_by_module)
 assert browser_entry, "Missing exported MAIN + APP_BROWSER entry"
 artifacts = []
 for name in ('ChromePublic.apk', 'ChromePublic.aab'):
@@ -169,6 +173,7 @@ result = {
     'started_utc': (attempt / 'started-utc').read_text().strip(),
     'native_toolchain_min_sdk': 29, 'target_sdk': 36,
     'required_automotive': True, 'picture_in_picture': False,
+    'arcore': arcore,
     'signing': 'APK verified with diagnostic development certificate; AAB status recorded per artifact',
     'bundle_modules': modules, 'bundletool_validation': 'passed',
     'bundletool_exit': validation.returncode, 'packaged_abi': expected_abi,

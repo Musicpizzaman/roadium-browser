@@ -14,11 +14,11 @@ python tools/roadium/run-regressions.py --output <new-result-directory>
 ```
 
 The output directory must not exist. The runner records failure instead of
-reusing prior results. It verifies eleven ordered patch hashes, six frozen input
+reusing prior results. It verifies twelve ordered patch hashes, six frozen input
 files across three manifest families, immutable source and canonical identities,
 compressed and plain lengths and hashes, license and attribution notices,
 the Card 08 fixture pair, and byte-exact generated converter inputs in overlays.
-It runs 17 loader tests and ten gate tests with multiple negative cases.
+It runs 17 loader tests and 14 gate tests, including the cross-module ARCore checks.
 These checks establish consistency with reviewed records, not license approval
 or authenticity against a malicious edit of both input and manifest.
 
@@ -33,7 +33,7 @@ maintainer; this local task does not claim a hosted workflow run occurred.
 
 Use the existing prepared Linux build environment described in
 [build instructions](../../build/roadium/README.md). Source must have the exact
-pinned baseline and all eleven overlays. The fork inside that environment
+pinned baseline and all twelve overlays. The fork inside that environment
 must contain all tools, filter/snapshot inputs, fixtures and current evidence
 records, not just the files needed for compilation. Missing inputs are failures.
 Do not install new dependencies or fetch moving source during verification.

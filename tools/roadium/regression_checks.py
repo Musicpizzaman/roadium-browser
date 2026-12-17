@@ -9,6 +9,29 @@ import re
 FORK = Path(__file__).resolve().parents[2]
 
 
+def check_arcore(manifests):
+    """Check Play's ARCore declaration across splits without restricting cars."""
+    android = '{http://schemas.android.com/apk/res/android}'
+    declarations = []
+    minimums = []
+    for module, root in manifests.items():
+        for feature in root.findall('uses-feature'):
+            if (feature.get(android + 'name') == 'android.hardware.camera.ar'
+                    and feature.get(android + 'required') != 'false'):
+                raise ValueError(f'{module} requires an AR camera')
+        for tag in root.findall('application/meta-data'):
+            name = tag.get(android + 'name')
+            if name == 'com.google.ar.core.min_apk_version':
+                minimums.append(module)
+            elif name == 'com.google.ar.core':
+                declarations.append((module, tag.get(android + 'value')))
+    if (minimums or declarations) and declarations != [('base', 'optional')]:
+        raise ValueError(f'Expected optional ARCore in base, got {declarations} '
+                         f'with version metadata in {minimums}')
+    return {'dependency': 'optional' if declarations else None,
+            'minimum_version_modules': sorted(minimums)}
+
+
 def digest(data):
     return hashlib.sha256(data).hexdigest()
 

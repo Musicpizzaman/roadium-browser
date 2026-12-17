@@ -1,0 +1,95 @@
+{
+  "version_code": 801003742,
+  "package": "io.github.musicpizzaman.roadium",
+  "mode": "compiler",
+  "sha256": "8e722aa5521dabb7e2a41380bb811270b3bf96e971e82fc298e9ae7ee90a62be",
+  "bytes": 142680012,
+  "previous_unsigned_sha256": "c8be7d97ede96b7196ee47511593485bbe587e055f9ff942f003578bde9fc6dc",
+  "zip_entries": 3978,
+  "changed_entries": [
+    "base/dex/classes.dex",
+    "base/manifest/AndroidManifest.xml",
+    "chrome/dex/classes.dex",
+    "chrome/manifest/AndroidManifest.xml",
+    "on_demand/dex/classes.dex",
+    "on_demand/manifest/AndroidManifest.xml",
+    "stack_unwinder/dex/classes.dex",
+    "stack_unwinder/manifest/AndroidManifest.xml",
+    "xr/dex/classes.dex",
+    "xr/manifest/AndroidManifest.xml"
+  ],
+  "arcore": {
+    "dependency": "optional",
+    "minimum_version_modules": [
+      "xr"
+    ]
+  },
+  "old_dex_code": [],
+  "ad_id_marker_files": [],
+  "verify_filters": {
+    "revision": "338336d9e640489c648d47d606cb0030064c4e0f",
+    "resources": {
+      "IDR_ADBLOCK_FLATBUFFER_EASYLIST": [
+        "base/assets/resources.pak+40064988+"
+      ],
+      "IDR_ADBLOCK_FLATBUFFER_ANTICV": [
+        "base/assets/resources.pak+40064988+"
+      ],
+      "IDR_ADBLOCK_BUNDLED_MANIFEST": [
+        "base/assets/resources.pak+40064988+"
+      ],
+      "IDR_ADBLOCK_FILTER_NOTICES": [
+        "base/assets/resources.pak+40064988+"
+      ],
+      "IDR_ADBLOCK_SNIPPETS_JS": [
+        "base/assets/resources.pak+40064988+"
+      ]
+    },
+    "manifest_sha256": "ae9962a71715c6a4e4eb29a38121ebdeea9c39d68db313c90488bf9b1fe0e59b",
+    "notices_sha256": "b74bcf5e169f438b8e61ef6a81e281ebcac1e68784d0d8c0f3b86c31d90fd4d4"
+  },
+  "manifest_comparison": "only version code and optional ARCore changed across five modules",
+  "bundletool_validation": "passed",
+  "zip_crc": "passed",
+  "arm64_load_alignment": {
+    "base/lib/arm64-v8a/libchrome.so": [
+      16384,
+      16384,
+      65536
+    ],
+    "base/lib/arm64-v8a/libcrashpad_handler_trampoline.so": [
+      16384,
+      16384,
+      16384
+    ],
+    "xr/lib/arm64-v8a/libimpress_api_jni.so": [
+      16384,
+      16384,
+      16384
+    ],
+    "xr/lib/arm64-v8a/libandroidx.xr.arcore.openxr.so": [
+      16384,
+      16384,
+      16384
+    ],
+    "xr/lib/arm64-v8a/libandroidx.xr.runtime.openxr.so": [
+      16384,
+      16384,
+      16384
+    ],
+    "xr/lib/arm64-v8a/libarcore_sdk_c.so": [
+      16384,
+      16384,
+      16384
+    ],
+    "xr/lib/arm64-v8a/libarcore_sdk_jni.so": [
+      16384,
+      16384,
+      16384
+    ]
+  },
+  "config_alignment": "PAGE_ALIGNMENT_16K",
+  "local_negative_control": "801003732 failed ARCore check",
+  "signed": false,
+  "play_console": "pending"
+}

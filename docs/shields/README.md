@@ -1,8 +1,8 @@
 # Roadium Shields taskers
 
-The [playback and Shields internal test 801003732](evidence/release-801003732/README.md)
-includes fixes for YouTube playback, media restrictions and filtering updates.
-Follow the [signing and Play Console steps](PLAY_CONSOLE_UPDATE_801003732.md)
+The 801003742 internal test corrects the ARCore declaration for Play.
+It retains the [playback and Shields fixes](evidence/release-801003732/README.md).
+Follow the [signing and Play Console steps](PLAY_CONSOLE_UPDATE_801003742.md)
 for the existing Automotive test track. Card 10 fullscreen and 720p changes
 remain outside this release. Vehicle testing and production approval are pending.
 

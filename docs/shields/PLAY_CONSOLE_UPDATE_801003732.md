@@ -1,8 +1,9 @@
 # Roadium Browser · Android Automotive internal test 801003732
 
-Use the existing **Roadium Browser** app and **Android Automotive OS** internal
-testing track. This is an ARM64 test build for parked use. Signing, upload and
-rollout are still pending. Keep the previous installation and its data.
+> **Superseded.** Play rejected this build because its XR module included an
+> ARCore minimum version without the base dependency declaration. Use the
+> [801003742 replacement instructions](PLAY_CONSOLE_UPDATE_801003742.md).
+> The steps below are retained for the build history.
 
 ## 1. Sign the bundle locally
 

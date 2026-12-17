@@ -46,7 +46,11 @@
     {
       "path": "build/roadium/patches/0011-roadium-youtube-playback.patch",
       "sha256": "1bfe512f8ef912aebfa20064e2200a3786cdc1d9bb23916703523fdce370aaf1"
+    },
+    {
+      "path": "build/roadium/patches/0012-roadium-optional-arcore.patch",
+      "sha256": "fb1c6b3e714c2678ca4d45764c2b65dd0409115d6f754d360bbc5fae3f48d160"
     }
   ],
-  "roadium_version_code_offset": 30
+  "roadium_version_code_offset": 40
 }
