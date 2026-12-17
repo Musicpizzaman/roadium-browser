@@ -19,35 +19,68 @@ from youtube_inventory import attach_native_results
 
 class ArCoreTest(unittest.TestCase):
     def setUp(self):
+        self.android = '{http://schemas.android.com/apk/res/android}'
         self.base = ET.fromstring("""
             <manifest xmlns:android="http://schemas.android.com/apk/res/android">
               <application>
                 <meta-data android:name="com.google.ar.core" android:value="optional"/>
+                <meta-data android:name="com.google.ar.core.min_apk_version" android:value="240920000"/>
               </application>
             </manifest>""")
         self.xr = ET.fromstring("""
             <manifest xmlns:android="http://schemas.android.com/apk/res/android">
               <queries><package android:name="com.google.ar.core"/></queries>
-              <application>
-                <meta-data android:name="com.google.ar.core.min_apk_version" android:value="240920000"/>
-              </application>
+              <application/>
             </manifest>""")
         self.modules = {'xr': self.xr, 'base': self.base}
-        self.android = '{http://schemas.android.com/apk/res/android}'
+        self.app = self.base.find('application')
+        self.minimum = self.app[1]
+        self.sdk = ET.Element('manifest')
+        ET.SubElement(self.sdk, 'application').append(copy.deepcopy(self.minimum))
 
-    def test_optional_base_covers_xr(self):
-        self.assertEqual(check_arcore(self.modules),
-                         {'dependency': 'optional', 'minimum_version_modules': ['xr']})
+    def test_base_pair_works_without_xr(self):
+        expected = {'dependency': 'optional', 'minimum_version_modules': ['base'],
+                    'minimum_apk_version': 240920000}
+        self.assertEqual(check_arcore(self.modules, self.sdk), expected)
+        self.assertEqual(check_arcore({'base': self.base}, self.sdk), expected)
 
-    def test_query_alone_does_not_declare_arcore(self):
-        self.base.find('application').clear()
+    def test_rejected_732_query_does_not_declare_arcore(self):
+        self.app.clear()
+        self.xr.find('application').append(self.minimum)
         with self.assertRaisesRegex(ValueError, 'optional ARCore'):
-            check_arcore(self.modules)
+            check_arcore(self.modules, self.sdk)
+
+    def test_rejected_742_minimum_only_in_xr(self):
+        self.app.remove(self.minimum)
+        self.xr.find('application').append(self.minimum)
+        with self.assertRaisesRegex(ValueError, 'minimum version'):
+            check_arcore(self.modules, self.sdk)
+
+    def test_missing_or_duplicate_minimum(self):
+        self.app.remove(self.minimum)
+        with self.assertRaisesRegex(ValueError, 'minimum version'):
+            check_arcore(self.modules, self.sdk)
+        self.app.extend([self.minimum, copy.deepcopy(self.minimum)])
+        with self.assertRaisesRegex(ValueError, 'minimum version'):
+            check_arcore(self.modules, self.sdk)
+
+    def test_stale_minimum_and_sdk_update(self):
+        self.sdk.find('application/meta-data').set(self.android + 'value', '250000000')
+        with self.assertRaisesRegex(ValueError, 'minimum version'):
+            check_arcore(self.modules, self.sdk)
+        self.minimum.set(self.android + 'value', '250000000')
+        self.assertEqual(check_arcore(self.modules, self.sdk)['minimum_apk_version'], 250000000)
+
+    def test_invalid_sdk_minimum(self):
+        for value in ('', '0', '-1', 'not-a-version'):
+            self.sdk.find('application/meta-data').set(self.android + 'value', value)
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, 'SDK manifest'):
+                check_arcore(self.modules, self.sdk)
 
     def test_required_arcore_excludes_cars(self):
         self.base.find('application/meta-data').set(self.android + 'value', 'required')
         with self.assertRaisesRegex(ValueError, 'optional ARCore'):
-            check_arcore(self.modules)
+            check_arcore(self.modules, self.sdk)
 
     def test_required_camera_excludes_cars(self):
         camera = ET.SubElement(self.base, 'uses-feature',
@@ -56,9 +89,9 @@ class ArCoreTest(unittest.TestCase):
             if required:
                 camera.set(self.android + 'required', required)
             with self.subTest(required=required), self.assertRaisesRegex(ValueError, 'AR camera'):
-                check_arcore(self.modules)
+                check_arcore(self.modules, self.sdk)
         camera.set(self.android + 'required', 'false')
-        check_arcore(self.modules)
+        check_arcore(self.modules, self.sdk)
 
 
 class GatesTest(unittest.TestCase):

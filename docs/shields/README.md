@@ -1,8 +1,8 @@
 # Roadium Shields taskers
 
-The 801003742 internal test corrects the ARCore declaration for Play.
+The 801003752 internal test places both ARCore tags in the base manifest.
 It retains the [playback and Shields fixes](evidence/release-801003732/README.md).
-Follow the [signing and Play Console steps](PLAY_CONSOLE_UPDATE_801003742.md)
+Follow the [signing and Play Console steps](PLAY_CONSOLE_UPDATE_801003752.md)
 for the existing Automotive test track. Card 10 fullscreen and 720p changes
 remain outside this release. Vehicle testing and production approval are pending.
 

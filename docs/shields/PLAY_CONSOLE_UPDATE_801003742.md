@@ -1,9 +1,9 @@
 # Roadium Browser 801003742 for Automotive internal testing
 
-Use this build to replace the rejected 801003732 upload in the existing
-Roadium Browser draft. The XR module specifies a minimum ARCore version.
-The base manifest now marks ARCore optional. Google Play must accept the
-new file before it can count devices for this update.
+> **Superseded.** Play rejected this bundle. The base declared optional ARCore
+> while the minimum version was present only in XR. Follow the
+> [801003752 instructions](PLAY_CONSOLE_UPDATE_801003752.md).
+> These steps are retained for build history.
 
 ## 1. Sign the replacement
 

@@ -54,13 +54,18 @@ Run the verifier inside the prepared container after a successful build:
 python3 "$WORKSPACE/roadium/tools/roadium/verify-artifacts.py" --arch arm64
 ```
 
-Use `--arch x64` for the emulator build. `--workspace` can override `WORKSPACE`. The verifier checks the pinned source tree and overlay, all bundle module manifests, APK metadata, native libraries in both archives, ZIP integrity, the APK signature and bundletool validation. It derives architecture-specific version codes from Chromium's generator plus the validated `roadium_version_code_offset` in baseline.json. The current offset of 40 gives ARM64 801003742 and x64 801003748. Run verification with Python assertions enabled.
+Use `--arch x64` for the emulator build. `--workspace` can override `WORKSPACE`. The verifier checks the pinned source tree and overlay, all bundle module manifests, APK metadata, native libraries in both archives, ZIP integrity, the APK signature and bundletool validation. It derives architecture-specific version codes from Chromium's generator plus the validated `roadium_version_code_offset` in baseline.json. The current offset of 50 gives ARM64 801003752 and x64 801003758. Run verification with Python assertions enabled.
 
-Overlay 0012 keeps the optional ARCore declaration in the base application
-even with Chromium AR support disabled. The XR module still ships a minimum
-ARCore version. The verifier checks the dependency across all modules and
-rejects a required AR camera. Standalone bundletool validation passed on the
-rejected build, so always run the full Roadium verifier before signing.
+Overlay 0012 keeps the optional ARCore declaration in the base application.
+Overlay 0013 adds Chromium's manifest-only dependency
+`arcore_base_manifest_java` to that same module. The minimum version and
+package query come from the pinned SDK even when WebXR is disabled. The
+runtime flag and native library selection are unchanged.
+
+Run the full Roadium verifier before signing. It checks both entries in
+the base application, compares the minimum with the pinned SDK manifest
+and rejects a required AR camera. Both rejected bundles passed standalone
+bundletool validation.
 
 The resulting `$WORKSPACE/roadium-ARCH-build-manifest.json` (outside `out/ARCH`) records artifact hashes, ABI and the verified APK certificate SHA256. `source_patch_sha256` identifies the cumulative source diff; `source_patches` records each ordered patch and its hash, and `source_overlay_tree` identifies the resulting source tree. AAB signing entries are recorded separately; their presence does not prove a valid signature. The current development AAB is unsigned and needs upload-key signing before Play distribution. Playback unit tests and runtime restrictions are separate checks; see the [design verification record](verification-design-2026-10-02.json).
 

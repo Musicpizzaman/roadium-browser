@@ -107,7 +107,8 @@ for name in expected_modules:
         assert all(e.get(android + 'value') != 'true' for e in app.iter('meta-data')
                    if e.get(android + 'name') == 'distractionOptimized')
         (workspace / f'roadium-{arch}-manifest.xml').write_bytes(xml)
-arcore = check_arcore(manifests_by_module)
+sdk_manifest = src / 'third_party/arcore-android-sdk-client/AndroidManifest_basesplit.xml'
+arcore = check_arcore(manifests_by_module, ET.parse(sdk_manifest).getroot())
 assert browser_entry, "Missing exported MAIN + APP_BROWSER entry"
 artifacts = []
 for name in ('ChromePublic.apk', 'ChromePublic.aab'):

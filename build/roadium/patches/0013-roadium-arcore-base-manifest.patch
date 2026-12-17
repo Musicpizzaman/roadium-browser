@@ -1,0 +1,25 @@
+diff --git a/chrome/android/chrome_public_apk_tmpl.gni b/chrome/android/chrome_public_apk_tmpl.gni
+--- a/chrome/android/chrome_public_apk_tmpl.gni
++++ b/chrome/android/chrome_public_apk_tmpl.gni
+@@ -546,14 +546,14 @@ template("chrome_common_apk_or_module_tmpl") {
+       srcjar_deps +=
+           [ "//chrome/android:libchrome__jni_registration($default_toolchain)" ]
+     }
+ 
+-    if (enable_arcore) {
+-      # The arcore manifest needs to be merged into the base module because
+-      # the Play Store verifies the com.google.ar.core.min_apk_version
+-      # meta-data tag is in the base manifest.
+-      deps += [
+-        "//third_party/arcore-android-sdk-client:arcore_base_manifest_java",
+-      ]
++    # Roadium's XR split includes the ARCore SDK even with WebXR disabled.
++    # Merge the SDK's minimum version alongside the optional declaration in
++    # base so Play sees the complete pair without installing a feature split.
++    deps += [
++      "//third_party/arcore-android-sdk-client:arcore_base_manifest_java",
++    ]
+ 
++    if (enable_arcore) {
+       # For Trichrome, the primary abi arcore library is added to
+       # TrichromeLibrary.apk, so it's not needed here.

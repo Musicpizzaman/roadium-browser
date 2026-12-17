@@ -1,8 +1,8 @@
 # Android Automotive internal test 801003742
 
-[Sign and upload the ARM64 bundle](../../PLAY_CONSOLE_UPDATE_801003742.md)
-to the existing Automotive internal test. Play acceptance, rollout and
-physical vehicle testing remain pending.
+Play rejected 801003742 because its base application lacked the ARCore
+minimum version. The earlier checks below allowed the value in XR alone.
+Use the [801003752 replacement](../../PLAY_CONSOLE_UPDATE_801003752.md).
 
 ## Why the previous upload failed
 

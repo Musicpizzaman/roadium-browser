@@ -50,7 +50,11 @@
     {
       "path": "build/roadium/patches/0012-roadium-optional-arcore.patch",
       "sha256": "fb1c6b3e714c2678ca4d45764c2b65dd0409115d6f754d360bbc5fae3f48d160"
+    },
+    {
+      "path": "build/roadium/patches/0013-roadium-arcore-base-manifest.patch",
+      "sha256": "b3b5c1d3e4345019ae28d7410d0206dfb34fbc8dda1361173a045cfafccbce3d"
     }
   ],
-  "roadium_version_code_offset": 40
+  "roadium_version_code_offset": 50
 }

@@ -2,7 +2,7 @@
 
 Play rejected 801003732 during upload due to missing ARCore dependency metadata.
 The local checks below describe that build. Use the
-[801003742 replacement instructions](../../PLAY_CONSOLE_UPDATE_801003742.md)
+[801003752 replacement instructions](../../PLAY_CONSOLE_UPDATE_801003752.md)
 for the existing Automotive internal testing track.
 
 ## What changed

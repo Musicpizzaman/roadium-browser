@@ -2,7 +2,7 @@
 
 > **Superseded.** Play rejected this build because its XR module included an
 > ARCore minimum version without the base dependency declaration. Use the
-> [801003742 replacement instructions](PLAY_CONSOLE_UPDATE_801003742.md).
+> [801003752 replacement instructions](PLAY_CONSOLE_UPDATE_801003752.md).
 > The steps below are retained for the build history.
 
 ## 1. Sign the bundle locally

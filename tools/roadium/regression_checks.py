@@ -9,9 +9,16 @@ import re
 FORK = Path(__file__).resolve().parents[2]
 
 
-def check_arcore(manifests):
-    """Check Play's ARCore declaration across splits without restricting cars."""
+def check_arcore(manifests, sdk_manifest):
+    """Require the complete ARCore pair in base, even when XR is not installed."""
     android = '{http://schemas.android.com/apk/res/android}'
+    minimum_tag = 'com.google.ar.core.min_apk_version'
+    sdk_values = [tag.get(android + 'value', '')
+                  for tag in sdk_manifest.findall('application/meta-data')
+                  if tag.get(android + 'name') == minimum_tag]
+    if len(sdk_values) != 1 or not re.fullmatch('[1-9][0-9]*', sdk_values[0]):
+        raise ValueError('Missing or invalid minimum version in the ARCore SDK manifest')
+    expected = sdk_values[0]
     declarations = []
     minimums = []
     for module, root in manifests.items():
@@ -21,15 +28,16 @@ def check_arcore(manifests):
                 raise ValueError(f'{module} requires an AR camera')
         for tag in root.findall('application/meta-data'):
             name = tag.get(android + 'name')
-            if name == 'com.google.ar.core.min_apk_version':
-                minimums.append(module)
+            if name == minimum_tag:
+                minimums.append((module, tag.get(android + 'value')))
             elif name == 'com.google.ar.core':
                 declarations.append((module, tag.get(android + 'value')))
-    if (minimums or declarations) and declarations != [('base', 'optional')]:
-        raise ValueError(f'Expected optional ARCore in base, got {declarations} '
-                         f'with version metadata in {minimums}')
-    return {'dependency': 'optional' if declarations else None,
-            'minimum_version_modules': sorted(minimums)}
+    if declarations != [('base', 'optional')]:
+        raise ValueError(f'Expected optional ARCore in base, got {declarations}')
+    if minimums != [('base', expected)]:
+        raise ValueError(f'Expected ARCore minimum version {expected} in base, got {minimums}')
+    return {'dependency': 'optional', 'minimum_version_modules': ['base'],
+            'minimum_apk_version': int(expected)}
 
 
 def digest(data):

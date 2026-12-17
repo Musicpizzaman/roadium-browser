@@ -1,0 +1,74 @@
+{
+  "version_code": 801003752,
+  "package": "io.github.musicpizzaman.roadium",
+  "sha256": "32427d321fdec896747d6e4faecc5bc61e5db0cf8300e4c628d58b1aacf4cb5d",
+  "bytes": 142680008,
+  "zip_entries": 3978,
+  "changed_from_742": [
+    "base/dex/classes.dex",
+    "base/manifest/AndroidManifest.xml",
+    "chrome/dex/classes.dex",
+    "chrome/manifest/AndroidManifest.xml",
+    "on_demand/dex/classes.dex",
+    "on_demand/manifest/AndroidManifest.xml",
+    "stack_unwinder/dex/classes.dex",
+    "stack_unwinder/manifest/AndroidManifest.xml",
+    "xr/dex/classes.dex",
+    "xr/manifest/AndroidManifest.xml"
+  ],
+  "arcore": {
+    "dependency": "optional",
+    "minimum_version_modules": [
+      "base"
+    ],
+    "minimum_apk_version": 240920000
+  },
+  "negative_controls": {
+    "732": "Expected optional ARCore in base, got []",
+    "742": "Expected ARCore minimum version 240920000 in base, got [('xr', '240920000')]"
+  },
+  "ad_id_marker_files": [],
+  "manifest_comparison": "Only the version and ARCore minimum and query placement changed",
+  "dex_comparison": "Only version codes and DEX header hashes changed",
+  "arm64_load_alignment": {
+    "base/lib/arm64-v8a/libchrome.so": [
+      16384,
+      16384,
+      65536
+    ],
+    "base/lib/arm64-v8a/libcrashpad_handler_trampoline.so": [
+      16384,
+      16384,
+      16384
+    ],
+    "xr/lib/arm64-v8a/libimpress_api_jni.so": [
+      16384,
+      16384,
+      16384
+    ],
+    "xr/lib/arm64-v8a/libandroidx.xr.arcore.openxr.so": [
+      16384,
+      16384,
+      16384
+    ],
+    "xr/lib/arm64-v8a/libandroidx.xr.runtime.openxr.so": [
+      16384,
+      16384,
+      16384
+    ],
+    "xr/lib/arm64-v8a/libarcore_sdk_c.so": [
+      16384,
+      16384,
+      16384
+    ],
+    "xr/lib/arm64-v8a/libarcore_sdk_jni.so": [
+      16384,
+      16384,
+      16384
+    ]
+  },
+  "bundletool_validation": "passed",
+  "zip_crc": "passed",
+  "signed": false,
+  "play_console": "pending"
+}
